@@ -1,0 +1,190 @@
+// Music theory helpers: notes, intervals, scales, tunings and fretboard maths.
+// Strings are numbered like tab: 1 = high e ... 6 = low E.
+
+export const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+export const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+export const NATURALS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+
+// Keys that are conventionally written with flats.
+const FLAT_KEYS = new Set(['F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'D minor', 'G minor', 'C minor', 'F minor', 'Bb minor', 'Eb minor']);
+
+export const KEYS = ['E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B', 'C', 'C#', 'D', 'Eb'];
+
+export function pc(name) {
+  const n = name.replace('♯', '#').replace('♭', 'b');
+  let i = SHARPS.indexOf(n);
+  if (i < 0) i = FLATS.indexOf(n);
+  if (i < 0) throw new Error('Unknown note ' + name);
+  return i;
+}
+
+export function noteName(p, preferFlat = false) {
+  const i = ((p % 12) + 12) % 12;
+  return (preferFlat ? FLATS : SHARPS)[i];
+}
+
+export function prettyNote(n) {
+  return n.replace('#', '♯').replace(/([A-G])b/, '$1♭');
+}
+
+export function midiName(m, preferFlat = false) {
+  return noteName(m, preferFlat) + (Math.floor(m / 12) - 1);
+}
+
+export const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+export const freqToMidi = (f) => 69 + 12 * Math.log2(f / 440);
+
+export const INTERVAL_NAMES = [
+  'Unison', 'Minor 2nd', 'Major 2nd', 'Minor 3rd', 'Major 3rd', 'Perfect 4th',
+  'Tritone', 'Perfect 5th', 'Minor 6th', 'Major 6th', 'Minor 7th', 'Major 7th', 'Octave',
+];
+export const INTERVAL_SHORT = ['R', '♭2', '2', '♭3', '3', '4', '♭5', '5', '♭6', '6', '♭7', '7', 'R'];
+
+export const SCALES = {
+  minorPent: { name: 'Minor Pentatonic', steps: [0, 3, 5, 7, 10], nps: 2 },
+  blues: { name: 'Blues', steps: [0, 3, 5, 6, 7, 10], nps: 0 },
+  majorPent: { name: 'Major Pentatonic', steps: [0, 2, 4, 7, 9], nps: 2 },
+  minor: { name: 'Natural Minor (Aeolian)', steps: [0, 2, 3, 5, 7, 8, 10], nps: 3 },
+  major: { name: 'Major (Ionian)', steps: [0, 2, 4, 5, 7, 9, 11], nps: 3 },
+  harmonicMinor: { name: 'Harmonic Minor', steps: [0, 2, 3, 5, 7, 8, 11], nps: 3 },
+  phrygian: { name: 'Phrygian', steps: [0, 1, 3, 5, 7, 8, 10], nps: 3 },
+  dorian: { name: 'Dorian', steps: [0, 2, 3, 5, 7, 9, 10], nps: 3 },
+  phrygianDominant: { name: 'Phrygian Dominant', steps: [0, 1, 4, 5, 7, 8, 10], nps: 3 },
+  mixolydian: { name: 'Mixolydian', steps: [0, 2, 4, 5, 7, 9, 10], nps: 3 },
+  lydian: { name: 'Lydian', steps: [0, 2, 4, 6, 7, 9, 11], nps: 3 },
+  locrian: { name: 'Locrian', steps: [0, 1, 3, 5, 6, 8, 10], nps: 3 },
+};
+
+export const TUNINGS = {
+  std: { name: 'E Standard', midi: [40, 45, 50, 55, 59, 64] },
+  eb: { name: 'E♭ Standard (half step down)', midi: [39, 44, 49, 54, 58, 63] },
+  dropD: { name: 'Drop D', midi: [38, 45, 50, 55, 59, 64] },
+  d: { name: 'D Standard', midi: [38, 43, 48, 53, 57, 62] },
+  dropCs: { name: 'Drop C♯', midi: [37, 44, 49, 54, 58, 63] },
+  dropC: { name: 'Drop C', midi: [36, 43, 48, 53, 57, 62] },
+};
+
+// Open string MIDI for tab string number s (1..6).
+export function openMidi(s, tuning = TUNINGS.std.midi) {
+  return tuning[6 - s];
+}
+
+export function midiAt(s, fret, tuning = TUNINGS.std.midi) {
+  return openMidi(s, tuning) + fret;
+}
+
+export function stringLabel(s, tuning = TUNINGS.std.midi) {
+  const n = noteName(openMidi(s, tuning), true);
+  return s === 1 ? n.toLowerCase() : n;
+}
+
+export function scalePcs(root, scaleId) {
+  const r = typeof root === 'number' ? root : pc(root);
+  return SCALES[scaleId].steps.map((st) => (r + st) % 12);
+}
+
+export function useFlats(root, scaleId) {
+  const minorish = ['minor', 'minorPent', 'blues', 'harmonicMinor', 'phrygian', 'dorian', 'locrian', 'phrygianDominant'].includes(scaleId);
+  return FLAT_KEYS.has(minorish ? `${root} minor` : root) || root.includes('b');
+}
+
+// Every fretboard position (string, fret) for a set of pitch classes within a fret window.
+export function notesInWindow(pcs, root, fromFret = 0, toFret = 15, tuning = TUNINGS.std.midi) {
+  const r = typeof root === 'number' ? root : pc(root);
+  const out = [];
+  for (let s = 6; s >= 1; s--) {
+    for (let f = fromFret; f <= toFret; f++) {
+      const p = midiAt(s, f, tuning) % 12;
+      if (pcs.includes(p)) out.push({ s, f, interval: (p - r + 12) % 12, midi: midiAt(s, f, tuning) });
+    }
+  }
+  return out;
+}
+
+// A playable "position" of a scale: N notes per string, starting from scale degree `deg`
+// on the low E string. 2 nps gives the classic pentatonic boxes, 3 nps gives 3-notes-per-string shapes.
+export function scalePosition(root, scaleId, deg = 0, nps = null, tuning = TUNINGS.std.midi, minFret = 0) {
+  const sc = SCALES[scaleId];
+  const per = nps || sc.nps || 2;
+  const r = typeof root === 'number' ? root : pc(root);
+  const steps = sc.steps;
+  const len = steps.length;
+  const open6 = tuning[0];
+  // first note: degree `deg` on string 6 at lowest fret >= minFret
+  let firstPc = (r + steps[deg % len]) % 12;
+  let fret = (firstPc - open6 % 12 + 24) % 12;
+  while (fret < minFret) fret += 12;
+  let pitch = open6 + fret;
+  let d = deg % len;
+  const notes = [];
+  for (let s = 6; s >= 1; s--) {
+    const open = openMidi(s, tuning);
+    for (let k = 0; k < per; k++) {
+      const f = pitch - open;
+      notes.push({ s, f, interval: (pitch - r + 1200) % 12, midi: pitch });
+      // advance to next scale degree
+      const curStep = steps[d];
+      d = (d + 1) % len;
+      const nextStep = steps[d] + (d === 0 ? 12 : 0);
+      pitch += nextStep - curStep;
+    }
+  }
+  // Rare edge case: if any fret is negative shift everything up an octave.
+  if (notes.some((n) => n.f < 0)) return scalePosition(root, scaleId, deg, nps, tuning, minFret + 12);
+  return notes;
+}
+
+export function positionRange(notes) {
+  const fs = notes.map((n) => n.f);
+  return [Math.min(...fs), Math.max(...fs)];
+}
+
+// Triads / chord qualities
+export const CHORD_TYPES = {
+  '5': { name: 'Power chord', steps: [0, 7] },
+  '': { name: 'Major', steps: [0, 4, 7] },
+  m: { name: 'Minor', steps: [0, 3, 7] },
+  dim: { name: 'Diminished', steps: [0, 3, 6] },
+  aug: { name: 'Augmented', steps: [0, 4, 8] },
+  sus2: { name: 'Sus2', steps: [0, 2, 7] },
+  sus4: { name: 'Sus4', steps: [0, 5, 7] },
+};
+
+export function chordNotes(root, type, preferFlat = false) {
+  const r = pc(root);
+  return CHORD_TYPES[type].steps.map((s) => noteName(r + s, preferFlat));
+}
+
+// Diatonic triads of a natural minor key, as [degreeLabel, rootName, type]
+export function minorKeyChords(root) {
+  const r = pc(root);
+  const flats = useFlats(root, 'minor');
+  const degs = SCALES.minor.steps;
+  const qual = ['m', 'dim', '', 'm', 'm', '', ''];
+  const roman = ['i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII'];
+  return degs.map((st, i) => ({ roman: roman[i], root: noteName(r + st, flats), type: qual[i] }));
+}
+
+export function relativeMajor(minorRoot) {
+  return noteName(pc(minorRoot) + 3, useFlats(minorRoot, 'minor'));
+}
+export function relativeMinor(majorRoot) {
+  return noteName(pc(majorRoot) + 9, useFlats(majorRoot, 'major'));
+}
+
+// Find nearest fret for a pitch class on a string at or above minFret.
+export function fretOf(pcNum, s, tuning = TUNINGS.std.midi, minFret = 0) {
+  let f = (pcNum - (openMidi(s, tuning) % 12) + 24) % 12;
+  while (f < minFret) f += 12;
+  return f;
+}
+
+// Common metal/rock progressions in a minor key, as scale-degree semitone offsets + quality.
+export const PROGRESSIONS = {
+  'i-VI-VII': { name: 'i – ♭VI – ♭VII (epic metal)', chords: [[0, '5'], [8, '5'], [10, '5'], [10, '5']] },
+  'i-VII-VI-VII': { name: 'i – ♭VII – ♭VI – ♭VII (rock anthem)', chords: [[0, '5'], [10, '5'], [8, '5'], [10, '5']] },
+  'i-iv-v': { name: 'i – iv – v (minor blues-rock)', chords: [[0, '5'], [5, '5'], [7, '5'], [0, '5']] },
+  'i-bII': { name: 'i – ♭II (Phrygian menace)', chords: [[0, '5'], [0, '5'], [1, '5'], [0, '5']] },
+  'i-VI-III-VII': { name: 'i – ♭VI – ♭III – ♭VII (melodic punk/metalcore)', chords: [[0, '5'], [8, '5'], [3, '5'], [10, '5']] },
+  drone: { name: 'Root drone (one chord)', chords: [[0, '5']] },
+};

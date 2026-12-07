@@ -1,0 +1,285 @@
+// Shared view components: exercise player card, diagrams and lesson blocks.
+import { h, clear, md, mdEl, stepper, handChip, toast, sparkline } from '../lib/ui.js';
+import { renderTab, TabPlayer } from '../lib/tab.js';
+import { fretboard } from '../lib/fretboard.js';
+import { scalePosition, notesInWindow, scalePcs, INTERVAL_SHORT, noteName, useFlats, positionRange, SCALES, midiAt, prettyNote } from '../lib/theory.js';
+import { pluck } from '../lib/audio.js';
+import { EX_BY_ID, CAT_LABEL } from '../content/exercises.js';
+import * as store from '../lib/store.js';
+import { suggestedBpm, dailyChallenge } from '../lib/session.js';
+
+/**
+ * Interactive exercise card: tab, player with metronome, tempo ramp and tempo logging.
+ * Returns { el, destroy }.
+ */
+export function exerciseCard(exOrId, opts = {}) {
+  const ex = typeof exOrId === 'string' ? EX_BY_ID[exOrId] : exOrId;
+  if (!ex) return { el: h('div.card', 'Unknown exercise'), destroy() {} };
+  const rec = store.exRec(ex.id);
+  let bpm = opts.bpm || suggestedBpm(ex);
+  const tabBox = h('div');
+  const countEl = h('span.countin');
+  const bestEl = h('span.muted');
+  let view = null;
+  let ramp = false;
+  let rampStep = 2;
+  let practiceStart = null;
+
+  const player = new TabPlayer(ex, {
+    onStep: (i) => view && view.highlight(i),
+    onCount: (n) => (countEl.textContent = n ? String(n) : ''),
+    onLoop: () => {
+      if (ramp && bpm < ex.bpm[1] + 40) {
+        bpm += rampStep;
+        player.setBpm(bpm);
+        bpmStep.set(bpm);
+      }
+    },
+    onEnd: () => setPlaying(false),
+  });
+  player.bpm = bpm;
+
+  const playBtn = h('button.btn.primary.icon-btn', { type: 'button', 'aria-label': 'Play', onclick: () => toggle() }, '▶');
+  const bpmStep = stepper(bpm, {
+    min: 30,
+    max: 280,
+    onChange: (v) => {
+      bpm = v;
+      player.setBpm(v);
+    },
+  });
+
+  const toggles = {};
+  const tog = (key, label, initial) => {
+    player.opts[key] = initial;
+    const b = h('button.btn.sm' + (initial ? '.on' : ''), {
+      type: 'button',
+      onclick: () => {
+        player.opts[key] = !player.opts[key];
+        b.classList.toggle('on', player.opts[key]);
+      },
+    }, label);
+    toggles[key] = b;
+    return b;
+  };
+  const rampBtn = h('button.btn.sm', {
+    type: 'button',
+    onclick: () => {
+      ramp = !ramp;
+      rampBtn.classList.toggle('on', ramp);
+      toast(ramp ? `Speed trainer on: +${rampStep} BPM every loop` : 'Speed trainer off');
+    },
+  }, '📈 Speed up');
+
+  function setPlaying(p) {
+    playBtn.textContent = p ? '■' : '▶';
+    playBtn.setAttribute('aria-label', p ? 'Stop' : 'Play');
+    if (!p) {
+      view && view.highlight(-1);
+      countEl.textContent = '';
+      flushPractice();
+    }
+  }
+  function flushPractice() {
+    if (practiceStart && !opts.inSession) {
+      const min = (Date.now() - practiceStart) / 60000;
+      if (min >= 0.5) store.logPractice(Math.round(min * 10) / 10, ex.hand === 'both' ? 'both' : ex.hand);
+    }
+    practiceStart = null;
+  }
+  function toggle() {
+    if (player.playing) {
+      player.stop();
+      setPlaying(false);
+    } else {
+      player.play();
+      setPlaying(true);
+      store.touchExercise(ex.id);
+      if (!practiceStart) practiceStart = Date.now();
+    }
+  }
+
+  const logBtn = h('button.btn.amber.sm', {
+    type: 'button',
+    onclick: () => {
+      const { record, prev } = store.logTempo(ex.id, bpm);
+      updateBest();
+      if (record) toast(prev ? `🔥 New record: ${bpm} BPM (was ${prev})` : `Logged ${bpm} BPM — your first record!`);
+      else toast(`Logged ${bpm} BPM (best ${store.exRec(ex.id).bestBpm})`);
+      const ch = dailyChallenge();
+      if (ch && !ch.done && ch.exId === ex.id && bpm >= ch.target) {
+        if (store.completeChallenge(ch.key)) toast('🎯 Daily challenge complete! +40 XP');
+      }
+      opts.onLog && opts.onLog(bpm);
+    },
+  }, '✓ Played it clean');
+
+  function updateBest() {
+    const r = store.exRec(ex.id);
+    clear(bestEl);
+    bestEl.append(r.bestBpm ? `Best clean: ${r.bestBpm} BPM` : `Goal: ${ex.bpm[1]} BPM`);
+    if (r.history && r.history.length > 1) bestEl.append(' ', sparkline(r.history.map((x) => x.bpm), 70, 18));
+  }
+  updateBest();
+
+  const tips = ex.tips && ex.tips.length ? h('details', h('summary.muted', 'Tips'), h('ul', ex.tips.map((t) => h('li', { html: md(t) })))) : null;
+
+  const el = h(
+    'div.card.ex-card',
+    h('div.row.between',
+      h('div.grow', opts.titleLink ? h('a', { href: `#/exercise/${ex.id}`, style: { color: 'inherit', textDecoration: 'none' } }, h('h3', ex.title)) : h('h3', ex.title), ex.style ? h('div.muted', { style: { fontSize: '0.82rem', marginTop: '-4px' } }, ex.style) : null),
+      handChip(ex.hand),
+    ),
+    tabBox,
+    h('div.player-bar', playBtn, countEl, h('div.grow', bpmStep)),
+    h('div.row', { style: { marginTop: '8px' } }, tog('click', '🥁 Click', true), tog('guitar', '🎸 Guitar', true), ex.harmony ? tog('harmony', '🎶 Harmony', true) : null, tog('loop', '🔁 Loop', true), rampBtn),
+    h('div.row.between', { style: { marginTop: '10px' } }, bestEl, logBtn),
+    tips,
+  );
+
+  let lastW = 0;
+  const draw = () => {
+    const w = tabBox.clientWidth;
+    if (!w || Math.abs(w - lastW) < 24) return;
+    lastW = w;
+    view = renderTab(tabBox, ex, { width: w });
+  };
+  const ro = new ResizeObserver(draw);
+  ro.observe(tabBox);
+  requestAnimationFrame(draw);
+
+  return {
+    el,
+    destroy() {
+      player.stop();
+      ro.disconnect();
+      flushPractice();
+    },
+    stop() {
+      player.stop();
+      setPlaying(false);
+    },
+    get bpm() {
+      return bpm;
+    },
+  };
+}
+
+// ---------- Diagrams ----------
+function labelFor(n, spec) {
+  if (spec.label === 'note') return prettyNote(noteName(n.midi, useFlats(spec.key, spec.scale)));
+  return INTERVAL_SHORT[n.interval];
+}
+
+export function scaleDiagram(spec) {
+  let notes;
+  let from;
+  let to;
+  if (spec.from != null && spec.to != null && spec.deg == null) {
+    notes = notesInWindow(scalePcs(spec.key, spec.scale), spec.key, spec.from, spec.to);
+    from = spec.from;
+    to = spec.to;
+  } else {
+    notes = scalePosition(spec.key, spec.scale, spec.deg || 0, spec.nps, undefined, spec.minFret || 0);
+    const [a, b] = positionRange(notes);
+    from = Math.max(0, a - 1);
+    to = Math.max(b + 1, from + 5);
+    if (from === 1) from = 0;
+  }
+  const markers = notes.map((n) => ({ s: n.s, f: n.f, label: labelFor(n, spec), cls: n.interval === 0 ? 'root' : spec.scale === 'blues' && n.interval === 6 ? 'blue' : 'note', midi: n.midi }));
+  const fb = fretboard({
+    from,
+    to,
+    markers,
+    lefty: store.settings().lefty,
+    onTap: (s, f) => {
+      const m = markers.find((x) => x.s === s && x.f === f);
+      if (m) pluck(m.midi, { dur: 1.2, clean: true });
+    },
+  });
+  return h('div', fb, spec.caption ? h('div.caption', spec.caption) : null);
+}
+
+export function shapeDiagram(spec) {
+  const markers = spec.notes.map(([s, f, label, cls]) => ({ s, f, label, cls: cls || 'note' }));
+  const fb = fretboard({
+    from: spec.from,
+    to: spec.to,
+    markers,
+    lefty: store.settings().lefty,
+    onTap: (s, f) => {
+      if (markers.some((m) => m.s === s && m.f === f)) pluck(midiAt(s, f), { dur: 1.2, clean: true });
+    },
+  });
+  return h('div', fb, spec.caption ? h('div.caption', spec.caption) : null);
+}
+
+export function quizBlock(b) {
+  const out = h('div.card.tight', h('h3', '❓ Quick check'), mdEl('p', b.q));
+  const exp = h('p.muted.hidden', { html: md(b.explain || '') });
+  let answered = false;
+  b.options.forEach((o, i) => {
+    const btn = h('button.btn.quiz-opt', {
+      type: 'button',
+      onclick: () => {
+        if (answered) return;
+        answered = true;
+        btn.classList.add(i === b.answer ? 'right' : 'wrong');
+        out.querySelectorAll('.quiz-opt')[b.answer].classList.add('right');
+        exp.classList.remove('hidden');
+        if (i === b.answer) store.addXp(5, 'quiz');
+      },
+    }, o);
+    out.appendChild(btn);
+  });
+  out.appendChild(exp);
+  return out;
+}
+
+/** Render lesson blocks. Returns cleanup function. */
+export function renderBlocks(container, blocks) {
+  const cards = [];
+  for (const b of blocks) {
+    switch (b.t) {
+      case 'p':
+        container.appendChild(mdEl('p', b.text));
+        break;
+      case 'tip':
+        container.appendChild(h('div.tip', { html: '💡 ' + md(b.text) }));
+        break;
+      case 'list':
+        container.appendChild(h('ul', b.items.map((i) => h('li', { html: md(i) }))));
+        break;
+      case 'scale':
+      case 'window':
+        container.appendChild(h('div.card.tight', scaleDiagram(b)));
+        break;
+      case 'shape':
+        container.appendChild(h('div.card.tight', shapeDiagram(b)));
+        break;
+      case 'ex': {
+        const c = exerciseCard(b.id, { titleLink: true });
+        cards.push(c);
+        container.appendChild(c.el);
+        break;
+      }
+      case 'link':
+        container.appendChild(h('a.list-item', { href: b.to }, h('span.ico', b.icon || '➡️'), h('b', b.label), h('span.go', '›')));
+        break;
+      case 'quiz':
+        container.appendChild(quizBlock(b));
+        break;
+      default:
+        break;
+    }
+  }
+  return () => cards.forEach((c) => c.destroy());
+}
+
+export function catLabel(c) {
+  return CAT_LABEL[c] || c;
+}
+
+export function scaleName(id) {
+  return SCALES[id] ? SCALES[id].name : id;
+}

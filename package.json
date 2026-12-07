@@ -1,0 +1,10 @@
+{
+  "name": "fret-forge",
+  "private": true,
+  "description": "Guitar practice PWA for rock & metal players",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test tests/*.test.mjs",
+    "build-sw": "node tools/build-sw.mjs"
+  }
+}

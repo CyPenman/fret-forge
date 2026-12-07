@@ -1,0 +1,78 @@
+import { h, seg } from '../lib/ui.js';
+import * as store from '../lib/store.js';
+import { fretboard } from '../lib/fretboard.js';
+import { midiAt, noteName, NATURALS, pc, prettyNote, stringLabel } from '../lib/theory.js';
+import { pluck } from '../lib/audio.js';
+import { shell, countdown, pickOne } from './common.js';
+
+const STRING_NAMES = { 1: 'high e', 2: 'B', 3: 'G', 4: 'D', 5: 'A', 6: 'low E' };
+
+export function mount(el, opts = {}) {
+  let strings = opts.strings || (opts.query && opts.query.strings) || 'all';
+  let sharps = false;
+  return shell(el, {
+    id: 'note-finder',
+    icon: '🧭',
+    title: 'Note Finder',
+    desc: 'Find the note on the given string (frets 0–12). 60 seconds.',
+    embedded: opts.embedded,
+    xp: (s) => Math.min(60, s * 2),
+    options(box) {
+      box.append(
+        h('label.field', h('span', 'Strings'), seg([['65', 'E & A only'], ['all', 'All six']], strings, (v) => (strings = v), 'full')),
+        h('label.field', h('span', 'Notes'), seg([[false, 'Naturals'], [true, 'Include ♯/♭']], sharps, (v) => (sharps = v), 'full')),
+      );
+    },
+    play(box, done) {
+      let score = 0;
+      let streak = 0;
+      let target = null;
+      const timerEl = h('b');
+      const scoreEl = h('b');
+      const prompt = h('div.game-prompt');
+      const fb = h('div');
+      const fbEl = fretboard({ from: 0, to: 12, lefty: store.settings().lefty, onTap: tap, markers: [], fit: true, gap: 30, fretW: 40 });
+      fb.appendChild(fbEl);
+      const feedback = h('div.feedback');
+      box.append(h('div.row.between', h('span', '⏱ ', timerEl), h('span', 'Score ', scoreEl)), prompt, fb, feedback);
+
+      function next() {
+        const strs = strings === '65' ? [6, 5] : [1, 2, 3, 4, 5, 6];
+        let s;
+        let name;
+        do {
+          s = pickOne(strs);
+          name = sharps ? noteName(Math.floor(Math.random() * 12), Math.random() < 0.5) : pickOne(NATURALS);
+        } while (target && target.s === s && target.name === name);
+        target = { s, name, pc: pc(name) };
+        prompt.innerHTML = '';
+        prompt.append('Find ', h('span.n', prettyNote(name)), h('br'), h('small.muted', `on the ${STRING_NAMES[s]} string`));
+        fbEl.update([{ s, f: 0, label: stringLabel(s), cls: 'ghost' }]);
+      }
+      function tap(s, f) {
+        if (!target) return;
+        const m = midiAt(s, f);
+        const ok = s === target.s && m % 12 === target.pc;
+        if (ok) {
+          score++;
+          streak++;
+          scoreEl.textContent = String(score);
+          feedback.textContent = streak >= 5 ? `🔥 ${streak} in a row!` : '✓';
+          feedback.className = 'feedback good';
+          pluck(m, { dur: 0.5, clean: true, vel: 0.6 });
+          fbEl.flash({ s, f, label: prettyNote(noteName(m, target.name.includes('b'))), cls: 'hit' }, 500);
+          setTimeout(next, 250);
+        } else {
+          streak = 0;
+          feedback.textContent = s !== target.s ? `Wrong string — that's the ${STRING_NAMES[s]} string` : `That's ${prettyNote(noteName(m, target.name.includes('b')))}`;
+          feedback.className = 'feedback bad';
+          fbEl.flash({ s, f, label: '✗', cls: 'miss' }, 500);
+        }
+      }
+      scoreEl.textContent = '0';
+      next();
+      const stop = countdown(60, (r) => (timerEl.textContent = `${Math.ceil(r)}s`), () => done(score));
+      return stop;
+    },
+  });
+}
