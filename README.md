@@ -4,6 +4,8 @@ A guitar practice app for getting back into rock and metal. It is an installable
 
 Fret Forge is for players who can read a riff from tab but never learned the theory behind it. Built around the music of bands like Metallica, Avenged Sevenfold, Bullet for My Valentine, Rise Against and Wolfmother.
 
+**Live app:** https://cypenman.github.io/fret-forge/ · **Full specification:** [docs/SPEC.md](docs/SPEC.md) (what was built, why, and how it works)
+
 ## What's inside
 
 | | |
