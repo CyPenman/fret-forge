@@ -1,4 +1,5 @@
-import { h, select, stepper, keepAwake, toast, seg } from '../lib/ui.js';
+import { h, select, stepper, keepAwake, toast, seg, term, md } from '../lib/ui.js';
+import { scaleLegend } from './components.js';
 import * as store from '../lib/store.js';
 import { KEYS, PROGRESSIONS, pc, noteName, useFlats, scalePosition, notesInWindow, scalePcs, INTERVAL_SHORT, positionRange, prettyNote } from '../lib/theory.js';
 import { Sequencer, drums, bass, pluck } from '../lib/audio.js';
@@ -74,7 +75,8 @@ export function render(root, { query }) {
         },
       }),
     );
-    fbBox.appendChild(h('div.caption', `${prettyNote(noteName(pc(key), flats))} ${scaleId === 'minorPent' ? 'minor pentatonic' : 'natural minor'} · red = root (${prettyNote(noteName(pc(key), flats))})`));
+    fbBox.appendChild(h('div.caption', `${prettyNote(noteName(pc(key), flats))} ${scaleId === 'minorPent' ? 'minor pentatonic' : 'natural minor'} — the notes that fit this key`));
+    fbBox.appendChild(scaleLegend('interval'));
   }
 
   function start() {
@@ -144,10 +146,11 @@ export function render(root, { query }) {
   root.appendChild(
     h('div.card',
       h('div.grid2',
-        h('label.field', h('span', 'Key (minor)'), select(KEYS.map((k) => [k, prettyNote(k)]), key, (v) => { key = v; drawChords(); drawScale(); restart(); })),
+        h('label.field', h('span', term('key', 'Key'), ' (minor)'), select(KEYS.map((k) => [k, prettyNote(k)]), key, (v) => { key = v; drawChords(); drawScale(); restart(); })),
         h('label.field', h('span', 'Groove'), select(Object.entries(STYLES).map(([k, v]) => [k, v.name]), style, (v) => { style = v; bpm = STYLES[v].bpm; bpmStep.set(bpm); restart(); })),
       ),
-      h('label.field', h('span', 'Progression'), select(Object.entries(PROGRESSIONS).map(([k, v]) => [k, v.name]), prog, (v) => { prog = v; drawChords(); restart(); })),
+      h('label.field', h('span', term('progression', 'Progression')), select(Object.entries(PROGRESSIONS).map(([k, v]) => [k, v.name]), prog, (v) => { prog = v; drawChords(); restart(); })),
+      h('p.tab-help', { html: md('The i, ♭VI, ♭VII are [[roman-numerals|chord numbers]]: **i** is the home chord (the root), the others are chords built on other notes of the minor scale. The chord names above show what they are in your key.') }),
       h('div.switch', h('span', 'Bass'), h('input', { type: 'checkbox', checked: bassOn, onchange: (e) => (bassOn = e.target.checked) })),
       h('div.switch', h('span', 'Rhythm guitar chords'), h('input', { type: 'checkbox', checked: gtrOn, onchange: (e) => (gtrOn = e.target.checked) })),
     ),
@@ -155,6 +158,7 @@ export function render(root, { query }) {
   root.appendChild(
     h('div.card',
       h('h3', 'Solo with this'),
+      h('p.tab-help', { style: { marginTop: '-4px' }, html: md('These [[scale]] notes fit every chord in the loop. Start and end phrases on the red [[root]] dots.') }),
       h('div.row', { style: { marginBottom: '8px' } },
         seg([['minorPent', 'Pentatonic'], ['minor', 'Natural minor']], scaleId, (v) => { scaleId = v; box = Math.min(box, v === 'minorPent' ? 4 : 6); drawScale(); }),
       ),

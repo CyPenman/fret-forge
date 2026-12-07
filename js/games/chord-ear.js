@@ -18,6 +18,7 @@ export function mount(el, opts = {}) {
     id: 'chord-ear',
     icon: '🎧',
     title: 'Chord Ear',
+    learn: [['power-chord', 'power chord'], ['major', 'major'], ['minor', 'minor'], ['chord', 'what\'s a chord?']],
     desc: 'Is it a power chord, major or minor? 10 rounds.',
     embedded: opts.embedded,
     maxScore: 10,

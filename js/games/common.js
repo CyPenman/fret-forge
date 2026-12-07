@@ -1,4 +1,4 @@
-import { h, clear } from '../lib/ui.js';
+import { h, clear, term } from '../lib/ui.js';
 import * as store from '../lib/store.js';
 
 /**
@@ -16,6 +16,7 @@ export function shell(el, cfg) {
     el.append(
       h('div.game-head', h('span', { style: { fontSize: '2rem' } }, cfg.icon), h('div', h('h2', { style: { margin: 0 } }, cfg.title), h('div.muted', { style: { fontSize: '0.88rem' } }, cfg.desc))),
       g ? h('p.muted', `Best: ${g.best}${cfg.maxScore ? ' / ' + cfg.maxScore : ''} · Played ${g.plays}×`) : null,
+      cfg.learn ? h('p.tab-help', '📖 New to this? ', ...cfg.learn.flatMap(([id, label], i) => (i ? [' · ', term(id, label)] : [term(id, label)]))) : null,
       opts,
       h('button.btn.primary.lg.block', { type: 'button', onclick: play, style: { marginTop: '10px' } }, '▶ Start'),
     );

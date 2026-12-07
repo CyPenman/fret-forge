@@ -12,6 +12,7 @@ export function mount(el, opts = {}) {
     id: 'play-note',
     icon: '🎤',
     title: 'Play It Back',
+    learn: [['musical-alphabet', 'note names'], ['octave', 'octave']],
     desc: 'A note appears — play it on your guitar. The mic checks it. 60 seconds.',
     embedded: opts.embedded,
     hand: 'fret',

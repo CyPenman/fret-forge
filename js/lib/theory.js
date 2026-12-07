@@ -31,6 +31,22 @@ export function midiName(m, preferFlat = false) {
   return noteName(m, preferFlat) + (Math.floor(m / 12) - 1);
 }
 
+/**
+ * Spell a scale note the way theory books do: the 3rd of A is a C-something, the ♭5 of A is E♭ (not D♯).
+ * Falls back to the plain name when the "correct" spelling would be confusing (B♯, F♭, double sharps…).
+ */
+export function spellNote(root, semis, degree, preferFlat = false) {
+  const LET = 'CDEFGAB';
+  const NAT = [0, 2, 4, 5, 7, 9, 11];
+  const r = root.replace('♯', '#').replace('♭', 'b');
+  const target = (((pc(r) + semis) % 12) + 12) % 12;
+  const li = (LET.indexOf(r[0]) + degree - 1) % 7;
+  const diff = ((target - NAT[li] + 18) % 12) - 6;
+  const name = LET[li] + (diff === 1 ? '#' : diff === -1 ? 'b' : '');
+  if (Math.abs(diff) > 1 || ['B#', 'Cb', 'E#', 'Fb'].includes(name)) return prettyNote(noteName(target, preferFlat));
+  return prettyNote(name);
+}
+
 export const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 export const freqToMidi = (f) => 69 + 12 * Math.log2(f / 440);
 

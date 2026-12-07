@@ -21,6 +21,8 @@ const ROUTES = [
   [/^tabs$/, 'tabs', 'tabs'],
   [/^tabs\/add$/, 'tabadd', 'tabs'],
   [/^song\/([\w-]+)$/, 'song', 'tabs'],
+  [/^theory$/, 'theory', 'learn'],
+  [/^theory\/([\w-]+)$/, 'theory', 'learn'],
   [/^me$/, 'progress', 'me'],
   [/^settings$/, 'settings', 'me'],
 ];
@@ -38,6 +40,7 @@ const LOADERS = {
   tabadd: () => import('./views/tabadd.js'),
   song: () => import('./views/song.js'),
   progress: () => import('./views/progress.js'),
+  theory: () => import('./views/theory.js'),
   settings: () => import('./views/settings.js'),
   onboarding: () => import('./views/onboarding.js'),
 };
@@ -62,6 +65,7 @@ async function route() {
     }
     cleanup = null;
   }
+  document.querySelectorAll('.term-modal').forEach((m) => m.remove());
   const { path, query } = parseHash();
   let name = 'home';
   let tab = 'home';
@@ -169,6 +173,15 @@ function applySettings() {
 })();
 
 window.addEventListener('hashchange', route);
+
+// Any [[term]] link anywhere in the app opens its plain-English explanation.
+document.addEventListener('click', (e) => {
+  const t = e.target.closest && e.target.closest('.term[data-term]');
+  if (!t) return;
+  e.preventDefault();
+  e.stopPropagation();
+  import('./views/theory.js').then((m) => m.openTerm(t.dataset.term));
+});
 installUnlock();
 applySettings();
 store.on((ev) => ev.type === 'change' && setTone(store.settings().tone));

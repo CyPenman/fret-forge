@@ -43,10 +43,16 @@ export function md(text) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
   return esc
+    .replace(/\[\[([a-z0-9-]+)(?:\|(.+?))?\]\]/g, (_, id, label) => `<button type="button" class="term" data-term="${id}">${label || id.replace(/-/g, ' ')}</button>`)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
     .replace(/`(.+?)`/g, '<code>$1</code>')
     .replace(/\[(.+?)\]\((#[^)]+)\)/g, '<a href="$2">$1</a>');
+}
+
+/** A tappable glossary word: opens the Theory Guide explanation (see app.js). */
+export function term(id, label) {
+  return h('button.term', { type: 'button', 'data-term': id }, label || id.replace(/-/g, ' '));
 }
 
 export function mdEl(tag, text) {

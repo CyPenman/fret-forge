@@ -1,4 +1,4 @@
-import { h, select, toast } from '../lib/ui.js';
+import { h, select, toast, term } from '../lib/ui.js';
 import * as store from '../lib/store.js';
 import { TUNINGS, midiName, noteName, openMidi, freqToMidi, midiToFreq, prettyNote } from '../lib/theory.js';
 import { PitchListener, micSupported } from '../lib/pitch.js';
@@ -47,6 +47,7 @@ export function render(root) {
         drawStrings();
       })),
       noteEl, centsEl, gauge, meter,
+      h('p.tab-help', '📖 ', term('cents', 'What do the ¢ numbers mean?'), ' · ', term('string-names', 'String names'), ' · ', term('tuning', 'Tunings')),
       h('div', { style: { marginTop: '12px' } }, startBtn),
     ),
   );

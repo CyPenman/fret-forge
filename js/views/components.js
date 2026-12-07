@@ -1,9 +1,9 @@
 // Shared view components: exercise player card, diagrams and lesson blocks.
-import { h, clear, md, mdEl, stepper, handChip, toast, sparkline } from '../lib/ui.js';
+import { h, clear, md, mdEl, stepper, handChip, toast, sparkline, term } from '../lib/ui.js';
 import { renderTab, TabPlayer } from '../lib/tab.js';
 import { fretboard } from '../lib/fretboard.js';
 import { scalePosition, notesInWindow, scalePcs, INTERVAL_SHORT, noteName, useFlats, positionRange, SCALES, midiAt, prettyNote } from '../lib/theory.js';
-import { pluck } from '../lib/audio.js';
+import { pluck, strum, getCtx } from '../lib/audio.js';
 import { EX_BY_ID, CAT_LABEL } from '../content/exercises.js';
 import * as store from '../lib/store.js';
 import { suggestedBpm, dailyChallenge } from '../lib/session.js';
@@ -135,6 +135,7 @@ export function exerciseCard(exOrId, opts = {}) {
     h('div.row', { style: { marginTop: '8px' } }, tog('click', '🥁 Click', true), tog('guitar', '🎸 Guitar', true), ex.harmony ? tog('harmony', '🎶 Harmony', true) : null, tog('loop', '🔁 Loop', true), rampBtn),
     h('div.row.between', { style: { marginTop: '10px' } }, bestEl, logBtn),
     tips,
+    h('div.tab-help', '❔ ', term('tab', 'How to read this tab'), ' · ', term('pick-strokes', '⊓ = down, V = up'), ' · ', term('counting', '1 + 2 + = the count')),
   );
 
   let lastW = 0;
@@ -186,7 +187,8 @@ export function scaleDiagram(spec) {
     to = Math.max(b + 1, from + 5);
     if (from === 1) from = 0;
   }
-  const markers = notes.map((n) => ({ s: n.s, f: n.f, label: labelFor(n, spec), cls: n.interval === 0 ? 'root' : spec.scale === 'blues' && n.interval === 6 ? 'blue' : 'note', midi: n.midi }));
+  const special = new Set(spec.highlight || (spec.scale === 'blues' ? [6] : []));
+  const markers = notes.map((n) => ({ s: n.s, f: n.f, label: labelFor(n, spec), cls: n.interval === 0 ? 'root' : special.has(n.interval) ? 'blue' : 'note', midi: n.midi }));
   const fb = fretboard({
     from,
     to,
@@ -197,7 +199,42 @@ export function scaleDiagram(spec) {
       if (m) pluck(m.midi, { dur: 1.2, clean: true });
     },
   });
-  return h('div', fb, spec.caption ? h('div.caption', spec.caption) : null);
+  return h('div', fb, spec.caption ? h('div.caption', spec.caption) : null, spec.legend === false ? null : scaleLegend(spec.label, special.size ? spec.highlightLabel || (spec.scale === 'blues' ? ['blue-note', 'blue note'] : null) : null));
+}
+
+/** Key for scale diagrams: what the red dot and the labels mean, with tappable explanations. */
+export function scaleLegend(label = 'interval', blue = null) {
+  return h('div.legend',
+    h('span.lg', h('i.lg-dot.root'), term('root', 'root'), ' (home note)'),
+    label === 'note' ? h('span.lg', h('i.lg-dot'), ' letters = ', term('note', 'note names')) : h('span.lg', h('i.lg-dot'), ' numbers = ', term('interval', 'intervals'), ' from the root'),
+    blue ? h('span.lg', h('i.lg-dot.blue'), ' ', term(blue[0], blue[1])) : null,
+    h('span.lg.muted', 'tap a dot to hear it'),
+  );
+}
+
+/** Buttons that play short note sequences: numbers are MIDI notes, arrays are chords, objects add bend/vibrato/slide. */
+export function playRow(items) {
+  return h('div.play-row', items.map((it) => h('button.btn.sm.play-btn', { type: 'button', onclick: () => playSeq(it) }, it.label)));
+}
+
+export function playSeq(it) {
+  let t = getCtx().currentTime + 0.06;
+  const gap = it.gap ?? 0.5;
+  const clean = !it.drive;
+  it.seq.forEach((x, i) => {
+    const d = it.durs ? it.durs[i] : gap;
+    const last = i === it.seq.length - 1;
+    if (Array.isArray(x)) {
+      strum(x, { when: t, dur: last ? 2 : Math.max(0.6, d * 1.2), clean, vel: 0.8, muted: it.muted });
+      t += Math.max(d, 0.6);
+    } else if (x && typeof x === 'object') {
+      pluck(x.m, { when: t, dur: 1.8, clean, vel: 0.85, bend: x.bend, bendAt: x.bend ? 0.3 : undefined, vibrato: x.vibrato, slideFrom: x.slideFrom });
+      t += Math.max(d, 1);
+    } else {
+      pluck(x, { when: t, dur: last ? 1.4 : Math.max(0.3, d * 1.3), clean, vel: 0.8, muted: it.muted });
+      t += d;
+    }
+  });
 }
 
 export function shapeDiagram(spec) {
@@ -268,6 +305,19 @@ export function renderBlocks(container, blocks) {
         break;
       case 'quiz':
         container.appendChild(quizBlock(b));
+        break;
+      case 'play':
+        container.appendChild(playRow(b.items));
+        break;
+      case 'table':
+        container.appendChild(
+          h('div.table-wrap',
+            h('table.tt',
+              h('thead', h('tr', b.head.map((c) => h('th', { html: md(c) })))),
+              h('tbody', b.rows.map((r) => h('tr', r.map((c) => h('td', { html: md(c) }))))),
+            ),
+          ),
+        );
         break;
       default:
         break;

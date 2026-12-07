@@ -1,34 +1,59 @@
-import { h, select, seg } from '../lib/ui.js';
+import { h, select, seg, md, mdEl, term } from '../lib/ui.js';
 import * as store from '../lib/store.js';
-import { KEYS, SCALES, scalePosition, notesInWindow, scalePcs, INTERVAL_SHORT, noteName, useFlats, pc, positionRange, prettyNote } from '../lib/theory.js';
+import { KEYS, SCALES, scalePosition, notesInWindow, scalePcs, INTERVAL_SHORT, INTERVAL_NAMES, noteName, useFlats, pc, positionRange, prettyNote, spellNote } from '../lib/theory.js';
 import { fretboard } from '../lib/fretboard.js';
 import { pluck, getCtx } from '../lib/audio.js';
+import { SCALE_GUIDE, SCALE_ORDER } from '../content/scaleguide.js';
+import { INTERVAL_TERM } from '../content/glossary.js';
+import { playSeq } from './components.js';
 
-const USES = {
-  minorPent: 'The backbone of rock & metal soloing and blues-based riffs.',
-  blues: 'Minor pentatonic + the ♭5 “blue note” for grit and attitude.',
-  majorPent: 'Bright, country-rock and southern-rock flavour; same shapes as the relative minor.',
-  minor: 'The core melodic-metal scale. Dark, epic, singable.',
-  major: 'The reference scale everything else is compared to.',
-  harmonicMinor: 'Neoclassical drama — the raised 7th gives an exotic leading tone.',
-  phrygian: 'Heavy, menacing riffs built around the ♭2.',
-  dorian: 'Groovy minor with a brighter 6th — classic hard rock.',
-  phrygianDominant: 'Exotic “desert” sound: ♭2 plus a major 3rd.',
-  mixolydian: 'Major with a ♭7 — swaggering classic rock.',
-  lydian: 'Dreamy and floating, thanks to the ♯4.',
-  locrian: 'Unstable and dissonant — the ♭5 root triad. Rare but evil.',
-};
+const STEP_NAME = { 1: 'H', 2: 'W', 3: 'W+H', 4: '2W' };
+const STEP_LONG = { 1: 'half step (1 fret)', 2: 'whole step (2 frets)', 3: '1½ steps (3 frets)', 4: '2 whole steps (4 frets)' };
+
+/** Interval label for a distance in frets, honouring a scale's spelling (e.g. Lydian's ♯4). */
+function ivLabel(scaleId, semis) {
+  const g = SCALE_GUIDE[scaleId];
+  return (g && g.labels && g.labels[semis]) || INTERVAL_SHORT[semis];
+}
+function ivName(scaleId, semis) {
+  if (semis === 0) return 'Root';
+  if (ivLabel(scaleId, semis) === '♯4') return 'Augmented 4th (same fret as ♭5)';
+  return INTERVAL_NAMES[semis];
+}
+const degreeNum = (label) => label.replace(/[♭♯]/g, '');
+
+/** What this scale adds, removes or changes compared with its parent scale. */
+export function compareScales(scaleId) {
+  const g = SCALE_GUIDE[scaleId];
+  if (!g || !g.parent) return { added: [], removed: [], changed: [], signature: [] };
+  const mine = SCALES[scaleId].steps;
+  const theirs = SCALES[g.parent].steps;
+  let added = mine.filter((s) => !theirs.includes(s));
+  let removed = theirs.filter((s) => !mine.includes(s));
+  const changed = [];
+  for (const a of [...added]) {
+    const r = removed.find((x) => degreeNum(ivLabel(g.parent, x)) === degreeNum(ivLabel(scaleId, a)));
+    if (r != null) {
+      changed.push({ from: r, to: a });
+      added = added.filter((x) => x !== a);
+      removed = removed.filter((x) => x !== r);
+    }
+  }
+  return { added, removed, changed, signature: [...added, ...changed.map((c) => c.to)] };
+}
 
 export function render(root, { query }) {
-  let key = query.key || 'A';
+  let key = query.key && KEYS.includes(query.key) ? query.key : 'A';
   let scaleId = SCALES[query.scale] ? query.scale : 'minorPent';
+  if (!query.key && SCALE_GUIDE[scaleId]) key = SCALE_GUIDE[scaleId].key;
   let pos = -1;
   let labels = 'interval';
   root.appendChild(h('h1', { style: { marginTop: '8px' } }, 'Scale Explorer'));
+  root.appendChild(h('p.muted', { html: md('A [[scale]] is a menu of notes built up from a [[root]] (the home note). Pick a key and a scale to see it on the neck, hear it, and read exactly how it\'s built.') }));
 
-  const info = h('div');
   const fbBox = h('div');
   const posSeg = h('div');
+  const about = h('div');
 
   function positionsCount() {
     const sc = SCALES[scaleId];
@@ -40,8 +65,11 @@ export function render(root, { query }) {
     const [a, b] = positionRange(notes);
     return { notes, from: Math.max(0, a - 1), to: b + 1 };
   }
+  const name = () => `${prettyNote(key)} ${SCALES[scaleId].name}`;
+
   function draw() {
     const flats = useFlats(key, scaleId);
+    const sig = new Set(compareScales(scaleId).signature);
     const { notes, from, to } = currentNotes();
     fbBox.innerHTML = '';
     fbBox.appendChild(
@@ -49,56 +77,174 @@ export function render(root, { query }) {
         from,
         to,
         lefty: store.settings().lefty,
-        markers: notes.map((n) => ({ s: n.s, f: n.f, label: labels === 'note' ? prettyNote(noteName(n.midi, flats)) : INTERVAL_SHORT[n.interval], cls: n.interval === 0 ? 'root' : scaleId === 'blues' && n.interval === 6 ? 'blue' : 'note' })),
+        markers: notes.map((n) => ({ s: n.s, f: n.f, label: labels === 'note' ? (n.interval === 0 ? prettyNote(key) : spellNote(key, n.interval, +degreeNum(ivLabel(scaleId, n.interval)), flats)) : ivLabel(scaleId, n.interval), cls: n.interval === 0 ? 'root' : sig.has(n.interval) ? 'blue' : 'note' })),
         onTap: (s, f) => {
           const n = notes.find((x) => x.s === s && x.f === f);
           if (n) pluck(n.midi, { dur: 1, clean: true });
         },
       }),
     );
-    const sc = SCALES[scaleId];
-    info.innerHTML = '';
-    info.append(
-      h('div.row', sc.steps.map((st) => h('span.chip' + (st === 0 ? '.ok' : ''), `${prettyNote(noteName(pc(key) + st, flats))} · ${INTERVAL_SHORT[st]}`))),
-      h('p.muted', { style: { marginTop: '8px', fontSize: '0.9rem' } }, USES[scaleId] || ''),
+    fbBox.appendChild(
+      h('div.legend',
+        h('span.lg', h('i.lg-dot.root'), term('root', 'root'), ` = ${prettyNote(noteName(pc(key), flats))} (home)`),
+        labels === 'note' ? h('span.lg', h('i.lg-dot'), ' letters = ', term('note', 'note names')) : h('span.lg', h('i.lg-dot'), ' numbers = ', term('interval', 'intervals'), ' from the root'),
+        sig.size ? h('span.lg', h('i.lg-dot.sig'), ' signature note' + (sig.size > 1 ? 's' : '')) : null,
+        h('span.lg.muted', 'tap a dot to hear it'),
+      ),
     );
     posSeg.innerHTML = '';
     const n = positionsCount();
     if (n) {
       const opts = [[-1, 'Whole neck']];
       for (let i = 0; i < n; i++) opts.push([i, i === 0 ? 'Pos 1' : String(i + 1)]);
-      posSeg.appendChild(seg(opts, pos, (v) => { pos = v; draw(); }));
+      posSeg.append(
+        seg(opts, pos, (v) => { pos = v; draw(); }),
+        h('div.caption', { style: { textAlign: 'left' }, html: md(pos < 0 ? `Every ${name()} note from the nut to fret 17. Tap **Pos 1–${n}** to split it into hand-sized [[position|positions]].` : `Position ${pos + 1}: the scale starting from its ${ordinal(pos + 1)} note on the low E string. ${SCALES[scaleId].nps === 3 ? '[[three-nps|Three notes per string]].' : 'A pentatonic [[box]].'}`) }),
+      );
     }
+    drawAbout();
+  }
+
+  function drawAbout() {
+    const g = SCALE_GUIDE[scaleId];
+    const sc = SCALES[scaleId];
+    const flats = useFlats(key, scaleId);
+    const r = pc(key);
+    const nm = (semis, sid = scaleId) => (semis % 12 === 0 ? prettyNote(key) : spellNote(key, semis, +degreeNum(ivLabel(sid, semis)), flats));
+    const cmp = compareScales(scaleId);
+    const sig = new Set(cmp.signature);
+    about.innerHTML = '';
+    if (!g) return;
+
+    // ---- overview
+    about.appendChild(
+      h('div.card.sg-section',
+        h('div.stat-label', `${g.icon} About this scale`),
+        h('h2', { style: { margin: '2px 0 4px' } }, name()),
+        h('p.muted', { style: { marginTop: 0 } }, g.nick),
+        mdEl('p', g.what),
+        mdEl('p', `**How it sounds:** ${g.sound}`),
+        h('div.play-row',
+          h('button.btn.sm.play-btn', { type: 'button', onclick: playScale }, '▶ Play the scale'),
+          h('button.btn.sm.play-btn', { type: 'button', onclick: playLick }, '▶ Hear its sound over a drone'),
+          g.jam ? h('a.btn.sm', { href: `#/tool/jam?key=${encodeURIComponent(key)}&prog=${g.jam.prog}&style=${g.jam.style}` }, '🥁 Jam with it') : null,
+        ),
+      ),
+    );
+
+    // ---- how it's built
+    const steps = [...sc.steps, 12];
+    const pattern = h('div.step-pattern');
+    steps.forEach((s, i) => {
+      if (i > 0) pattern.appendChild(h('span.st', STEP_NAME[s - steps[i - 1]] || `${s - steps[i - 1]}`));
+      pattern.appendChild(h('span.nt' + (s % 12 === 0 ? '.root' : sig.has(s) ? '.sig' : ''), nm(s)));
+    });
+    const rows = sc.steps.map((s, i) => {
+      const lab = ivLabel(scaleId, s);
+      return [
+        h('td', h('b', nm(s))),
+        h('td.iv', term(INTERVAL_TERM[s], lab)),
+        h('td', String(s)),
+        h('td', ivName(scaleId, s)),
+        h('td.muted', i === 0 ? 'start here' : STEP_LONG[s - sc.steps[i - 1]] || `${s - sc.steps[i - 1]} frets`),
+      ];
+    });
+    const rf6 = (r - 4 + 12) % 12;
+    const useA = rf6 > 7;
+    const str = useA ? 5 : 6;
+    const rf = useA ? (r - 9 + 12) % 12 : rf6;
+    const oneString = fretboard({
+      from: rf === 0 ? 0 : rf - 1,
+      to: rf + 12,
+      lefty: store.settings().lefty,
+      compact: true,
+      markers: [...sc.steps, 12].map((s) => ({ s: str, f: rf + s, label: s === 12 ? 'R' : ivLabel(scaleId, s), cls: s % 12 === 0 ? 'root' : sig.has(s) ? 'blue' : 'note' })),
+      onTap: (s, f) => {
+        if (s === str && f >= rf && [...sc.steps, 12].includes(f - rf)) pluck(40 + (str === 5 ? 5 : 0) + f, { dur: 1, clean: true });
+      },
+    });
+    about.appendChild(
+      h('div.card.sg-section',
+        h('h3', { style: { marginTop: 0 } }, '🔧 How it\'s built'),
+        mdEl('p', `Start on the root, **${nm(0)}**, and count up the frets. The [[formula]] is **${sc.steps.map((s) => ivLabel(scaleId, s)).join(' ')}** — tap any label to hear that [[interval]].`),
+        h('div.table-wrap', h('table.tt.formula-table', h('thead', h('tr', ['Note', 'Label', 'Frets', 'Interval', 'Step from previous'].map((c) => h('th', c)))), h('tbody', rows.map((r2) => h('tr', r2))))),
+        mdEl('p', 'The **step pattern** — the gaps between neighbouring notes, where W = [[whole-step|whole step]] (2 frets) and H = [[half-step|half step]] (1 fret):'),
+        pattern,
+        mdEl('p', `**Laid out along one string** (the ${useA ? 'A' : 'low E'} string, from fret ${rf}). This is the clearest way to *see* the gaps:`),
+        oneString,
+        h('div.caption', `${nm(0)} at fret ${rf} up to ${nm(0)} an octave higher at fret ${rf + 12}.`),
+      ),
+    );
+
+    // ---- compared with its parent
+    if (g.parent) {
+      const parts = [];
+      cmp.changed.forEach((c) => parts.push(`the **${ivLabel(g.parent, c.from)}** becomes a **${ivLabel(scaleId, c.to)}** — ${nm(c.from, g.parent)} moves ${c.to > c.from ? 'up' : 'down'} one fret to ${nm(c.to)}`));
+      if (cmp.added.length) parts.push(`it **adds** ${cmp.added.map((a) => `the **${ivLabel(scaleId, a)}** (${nm(a)})`).join(' and ')}`);
+      if (cmp.removed.length) parts.push(`it **leaves out** ${cmp.removed.map((x) => `the **${ivLabel(g.parent, x)}** (${nm(x, g.parent)})`).join(' and ')}`);
+      about.appendChild(
+        h('div.card.sg-section',
+          h('h3', { style: { marginTop: 0 } }, `🔍 Compared with ${SCALES[g.parent].name}`),
+          mdEl('p', g.parentText),
+          h('div.sg-diff', { html: md(`**Same as ${prettyNote(key)} ${SCALES[g.parent].name}, except** ${parts.join('; ')}.`) }),
+          h('a.btn.sm', { href: `#/tool/scales?key=${encodeURIComponent(key)}&scale=${g.parent}` }, `See ${prettyNote(key)} ${SCALES[g.parent].name} ›`),
+        ),
+      );
+    }
+
+    // ---- where & how
+    about.appendChild(
+      h('div.card.sg-section',
+        h('h3', { style: { marginTop: 0 } }, '🎸 Where you\'ll hear it'),
+        h('ul', g.where.map((w) => h('li', { html: md(w) }))),
+        h('h3', '💡 How to use it'),
+        h('ul', g.use.map((w) => h('li', { html: md(w) }))),
+      ),
+    );
+
+    // ---- other scales
+    about.appendChild(
+      h('div.card.sg-section',
+        h('h3', { style: { marginTop: 0 } }, 'Other scales'),
+        ...SCALE_ORDER.filter((id) => id !== scaleId).map((id) => h('a.list-item', { href: `#/tool/scales?key=${encodeURIComponent(key)}&scale=${id}` }, h('span.ico', SCALE_GUIDE[id].icon), h('div.grow', h('b', SCALES[id].name), h('div.meta', SCALE_GUIDE[id].nick)), h('span.go', '›'))),
+      ),
+    );
+  }
+
+  function rootMidi() {
+    return 40 + ((pc(key) - 4 + 12) % 12) + 12;
   }
 
   function playScale() {
-    const { notes } = currentNotes();
-    let seq = notes;
-    if (pos < 0) {
-      // one octave from the lowest root on the low E / A string
-      const sorted = [...notes].sort((a, b) => a.midi - b.midi);
-      const r = sorted.find((n) => n.interval === 0);
-      const used = new Set();
-      seq = sorted.filter((n) => n.midi >= r.midi && n.midi <= r.midi + 12 && !used.has(n.midi) && used.add(n.midi));
-    }
-    const asc = [...seq].sort((a, b) => a.midi - b.midi);
-    const uniq = asc.filter((n, i) => i === 0 || n.midi !== asc[i - 1].midi);
-    const full = [...uniq, ...uniq.slice(0, -1).reverse()];
+    const r = rootMidi() - 12 < 43 ? rootMidi() : rootMidi() - 12;
+    const up = [...SCALES[scaleId].steps, 12].map((s) => r + s);
+    const full = [...up, ...up.slice(0, -1).reverse()];
     const t0 = getCtx().currentTime + 0.05;
-    full.forEach((n, i) => pluck(n.midi, { when: t0 + i * 0.22, dur: 0.24, clean: true, vel: 0.7 }));
+    full.forEach((m, i) => pluck(m, { when: t0 + i * 0.24, dur: i === full.length - 1 ? 1.2 : 0.3, clean: true, vel: 0.75 }));
+  }
+
+  function playLick() {
+    const g = SCALE_GUIDE[scaleId];
+    const r = rootMidi();
+    const drone = (g.drone || [0, 7, 12]).map((s) => r - 12 + s);
+    playSeq({ seq: [drone, ...g.lick.map((s) => r + s)], gap: 0.3, durs: [1.2, ...g.lick.map(() => 0.3)] });
   }
 
   root.appendChild(
     h('div.card',
       h('div.grid2',
-        h('label.field', h('span', 'Key'), select(KEYS.map((k) => [k, prettyNote(k)]), key, (v) => { key = v; draw(); })),
-        h('label.field', h('span', 'Scale'), select(Object.entries(SCALES).map(([k, v]) => [k, v.name]), scaleId, (v) => { scaleId = v; pos = -1; draw(); })),
+        h('label.field', h('span', 'Key (root note)'), select(KEYS.map((k) => [k, prettyNote(k)]), key, (v) => { key = v; draw(); })),
+        h('label.field', h('span', 'Scale'), select(SCALE_ORDER.map((k) => [k, SCALES[k].name]), scaleId, (v) => { scaleId = v; pos = -1; draw(); })),
       ),
-      h('div.row.between', seg([['interval', 'Intervals'], ['note', 'Notes']], labels, (v) => { labels = v; draw(); }), h('button.btn.sm', { type: 'button', onclick: playScale }, '🔊 Play')),
+      h('div.row.between', h('span.stat-label', 'Dots show'), seg([['interval', 'Intervals'], ['note', 'Note names']], labels, (v) => { labels = v; draw(); })),
       h('div', { style: { marginTop: '8px' } }, posSeg),
     ),
   );
-  root.appendChild(h('div.card.tight', fbBox, h('div.caption', 'Tap any dot to hear it. Red = root.')));
-  root.appendChild(h('div.card', info));
+  root.appendChild(h('div.card.tight', fbBox));
+  root.appendChild(about);
   draw();
+}
+
+function ordinal(n) {
+  return n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
 }

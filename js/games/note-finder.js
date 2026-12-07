@@ -14,6 +14,7 @@ export function mount(el, opts = {}) {
     id: 'note-finder',
     icon: '🧭',
     title: 'Note Finder',
+    learn: [['musical-alphabet', 'the 12 note names'], ['string-names', 'string names'], ['octave', 'octave shapes']],
     desc: 'Find the note on the given string (frets 0–12). 60 seconds.',
     embedded: opts.embedded,
     xp: (s) => Math.min(60, s * 2),

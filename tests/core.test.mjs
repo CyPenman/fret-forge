@@ -60,7 +60,9 @@ test('every built-in exercise parses to whole bars', () => {
 
 test('lessons only reference exercises that exist', () => {
   const ids = new Set(EXERCISES.map((e) => e.id));
-  for (const l of LESSONS) for (const b of l.blocks || []) if (b.type === 'ex') assert.ok(ids.has(b.id), `${l.id} → ${b.id}`);
+  let n = 0;
+  for (const l of LESSONS) for (const b of l.blocks || []) if (b.t === 'ex') { n++; assert.ok(ids.has(b.id), `${l.id} → ${b.id}`); }
+  assert.ok(n > 40);
 });
 
 test('YIN detects the open A string', () => {
@@ -88,4 +90,45 @@ test('sessions fill the chosen length', () => {
     assert.equal(total, min, `${min} min session totals ${total}`);
     assert.ok(s.every((b) => b.title), 'every block has a title');
   }
+});
+
+test('every [[term]] link points at a real glossary entry', async () => {
+  const { TERMS, TERM_BY_ID, termsIn, INTERVAL_TERM } = await import('../js/content/glossary.js');
+  const { SCALE_GUIDE } = await import('../js/content/scaleguide.js');
+  const all = JSON.stringify([LESSONS, TERMS, SCALE_GUIDE]);
+  const missing = [...new Set(termsIn(all))].filter((id) => !TERM_BY_ID[id]);
+  assert.deepEqual(missing, []);
+  for (const t of TERMS) for (const id of t.see || []) assert.ok(TERM_BY_ID[id], `${t.id} → see ${id}`);
+  assert.equal(new Set(TERMS.map((t) => t.id)).size, TERMS.length, 'duplicate glossary ids');
+  INTERVAL_TERM.forEach((id) => assert.ok(TERM_BY_ID[id], id));
+});
+
+test('every scale has a guide, and comparisons find the signature notes', async () => {
+  const { SCALE_GUIDE, SCALE_ORDER } = await import('../js/content/scaleguide.js');
+  const { SCALES } = theory;
+  assert.deepEqual([...SCALE_ORDER].sort(), Object.keys(SCALES).sort());
+  for (const id of SCALE_ORDER) {
+    const g = SCALE_GUIDE[id];
+    for (const k of ['icon', 'key', 'nick', 'what', 'sound', 'where', 'use', 'lick']) assert.ok(g[k], `${id}.${k}`);
+    if (g.parent) assert.ok(SCALES[g.parent], `${id} parent`);
+  }
+});
+
+test('scale comparisons and note spelling', async () => {
+  const { compareScales } = await import('../js/views/tool-scales.js');
+  const c = (id) => compareScales(id);
+  assert.deepEqual(c('blues').added, [6]);
+  assert.deepEqual(c('minorPent').removed, [2, 8]);
+  assert.deepEqual(c('minor').added, [2, 8]);
+  assert.deepEqual(c('harmonicMinor').changed, [{ from: 10, to: 11 }]);
+  assert.deepEqual(c('phrygian').changed, [{ from: 2, to: 1 }]);
+  assert.deepEqual(c('dorian').changed, [{ from: 8, to: 9 }]);
+  assert.deepEqual(c('phrygianDominant').changed, [{ from: 3, to: 4 }]);
+  assert.deepEqual(c('lydian').changed, [{ from: 5, to: 6 }]);
+  assert.deepEqual(c('mixolydian').changed, [{ from: 11, to: 10 }]);
+  assert.deepEqual(c('locrian').changed, [{ from: 7, to: 6 }]);
+  const { spellNote } = theory;
+  assert.equal(spellNote('A', 6, 5, true), 'E♭');
+  assert.equal(spellNote('E', 1, 2, true), 'F');
+  assert.equal(spellNote('C', 6, 4, false), 'F♯');
 });

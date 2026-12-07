@@ -83,7 +83,7 @@ export const EXERCISES = [
   {
     id: 'chromatic-1234', title: 'Chromatic Crawl 1-2-3-4', cat: 'warmup', hand: 'both', level: 1, grid: 8, bpm: [60, 140], picking: 'alt',
     tab: chromatic(5, [0, 1, 2, 3]),
-    tips: ['One finger per fret: index on 5, middle on 6, ring on 7, pinky on 8.', 'Keep fingers hovering close to the strings — no flying fingers.', 'Strict alternate picking: down, up, down, up, even when you change strings.'],
+    tips: ['One finger per fret: index on 5, middle on 6, ring on 7, pinky on 8.', 'Keep fingers hovering close to the strings — no flying fingers.', 'Strict [[alternate-picking|alternate picking]]: down, up, down, up, even when you change strings.'],
   },
   {
     id: 'spider-walk', title: 'Spider Walk 1-3-2-4', cat: 'warmup', hand: 'fret', level: 1, grid: 8, bpm: [50, 120], picking: 'alt',
@@ -172,7 +172,7 @@ export const EXERCISES = [
       '6:0m _ 6:0m 6:0m 6:0m _ 6:0m 6:0m 6:0m _ 6:0m 6:0m {G5} _ {A5} _',
       '6:0m _ 6:0m 6:0m {G5} _ {G5} {G5} {A5} _ {A5} {A5} {B5} _ {B5} {B5}',
     )),
-    tips: ['The gallop is "dum da-da": one eighth note then two sixteenths.', 'Pick it Down, Down-Up. Your hand keeps moving in sixteenths even when it misses the string.', 'Keep the palm mute even so all three notes are the same volume.'],
+    tips: ['The gallop is "dum da-da": [[note-lengths|one eighth note then two sixteenths]].', 'Pick it Down, Down-Up. Your hand keeps moving in sixteenths even when it misses the string.', 'Keep the palm mute even so all three notes are the same volume.'],
   },
   {
     id: 'pedal-point', title: 'Pedal to the Metal', cat: 'riff', hand: 'both', level: 2, grid: 16, bpm: [60, 160], picking: 'alt', style: 'Pedal-point thrash riff',
@@ -182,7 +182,7 @@ export const EXERCISES = [
       '6:0m 6:7 6:0m 6:5 6:0m 6:7 6:0m 6:8 6:0m 6:7 6:0m 6:5 6:0m 6:3 6:0m 6:5',
       '6:0m 5:5 6:0m 5:7 6:0m 5:8 6:0m 5:10 5:8 5:7 5:5 6:8 6:7 6:5 6:3 6:2',
     ),
-    tips: ['The open E "pedal" is palm muted, the melody notes ring a little more.', 'Alternate picking throughout — the open string is always a downstroke.', 'The last bar is a chromatic-flavoured run back home. Nail it slowly first.'],
+    tips: ['The open E "[[pedal-point|pedal]]" is palm muted, the melody notes ring a little more.', 'Alternate picking throughout — the open string is always a downstroke.', 'The last bar is a chromatic-flavoured run back home. Nail it slowly first.'],
   },
   {
     id: 'punk-drive', title: 'Street Anthem Drive', cat: 'riff', hand: 'pick', level: 1, grid: 8, bpm: [120, 200], picking: 'down', style: 'Melodic punk / hardcore',
@@ -202,7 +202,7 @@ export const EXERCISES = [
       '4:2 4:0 5:2 5:0 6:3 6:0 6:3 6:5',
       '6:3b1 _ 6:0 _ {E5} _ _ _',
     )),
-    tips: ['Built from the E minor pentatonic scale with open strings — the backbone of blues-based hard rock.', 'Let the notes ring into each other a little for that fat, fuzzy vibe.', 'The ½ bend on the low E is a tiny push — just enough to make it "cry".'],
+    tips: ['Built from the [[pentatonic|E minor pentatonic scale]] with open strings — the backbone of blues-based hard rock.', 'Let the notes ring into each other a little for that fat, fuzzy vibe.', 'The ½ bend on the low E is a tiny push — just enough to make it "cry".'],
   },
   {
     id: 'breakdown-builder', title: 'Breakdown Builder', cat: 'riff', hand: 'pick', level: 2, grid: 16, bpm: [70, 120], picking: 'down', style: 'Metalcore breakdown',
@@ -212,7 +212,7 @@ export const EXERCISES = [
       '6:0m - 6:0m - - - 6:0m 6:0m - - 6:0m - {F5}> _ _ _',
       `${rep('6:0m', 8)} {Bb5}> _ _ _ {A5}> _ _ _`,
     )),
-    tips: ['The rests are as important as the notes — stop the string dead with your palm.', 'F5 is the flat 2nd of E: that half-step rub is what makes it sound heavy.', 'Count the sixteenths out loud ("1 e & a") until the syncopation feels natural.'],
+    tips: ['The rests are as important as the notes — stop the string dead with your palm.', 'F5 is the [[minor-2nd|flat 2nd]] of E: that half-step rub is what makes it sound heavy.', 'Count the sixteenths out loud ("1 e & a") until the [[syncopation]] feels natural.'],
   },
   {
     id: 'tremolo-storm', title: 'Tremolo Storm', cat: 'picking', hand: 'pick', level: 2, grid: 16, bpm: [60, 170], picking: 'alt', style: 'Tremolo-picked melody',
@@ -222,7 +222,7 @@ export const EXERCISES = [
       `${rep('4:2', 4)} ${rep('4:5', 4)} ${rep('4:4', 4)} ${rep('4:5', 4)}`,
       `${rep('4:4', 4)} ${rep('4:2', 4)} ${rep('4:1', 4)} ${rep('4:2', 4)}`,
     ),
-    tips: ['Tremolo picking = fast, even alternate picking on each note.', 'Pick from the wrist with a relaxed grip; hold the pick lightly.', 'Change notes exactly on the beat — the fretting hand must sync with the pick.'],
+    tips: ['[[tremolo-picking|Tremolo picking]] = fast, even [[alternate-picking|alternate picking]] on each note.', 'Pick from the wrist with a relaxed grip; hold the pick lightly.', 'Change notes exactly on the beat — the fretting hand must sync with the pick.'],
   },
 
   // ---------------- Unit 3: Fretboard ----------------
@@ -244,13 +244,13 @@ export const EXERCISES = [
       '4:5 2:8 4:7 2:10 4:9 2:12 4:10 2:13',
       '3:5 1:8 3:7 1:10 3:9 1:12 3:10 1:13',
     ),
-    tips: ['Two strings up, two frets up = the same note an octave higher (low strings).', 'Crossing the B string, the shape shifts one fret: two strings up, three frets up.', 'Mute the string in between with the underside of your index finger.'],
+    tips: ['Two strings up, two frets up = the same note an [[octave]] higher (low strings).', 'Crossing the B string, the shape shifts one fret: two strings up, three frets up.', 'Mute the string in between with the underside of your index finger.'],
   },
 
   // ---------------- Unit 4: Pentatonic ----------------
   { id: 'pent-box1', title: 'A Minor Pentatonic — Box 1', cat: 'lead', hand: 'both', level: 1, grid: 8, bpm: [60, 160], picking: 'alt', tab: upDown('A', 'minorPent', 0, 2, 8, 5), scale: { key: 'A', scale: 'minorPent', deg: 0, nps: 2, minFret: 5 }, tips: ['The most-used shape in rock. Index finger covers the 5th fret.', 'Two notes per string: fingers 1 & 3, or 1 & 4 on the outer strings.', 'Say "root" every time you hit an A.'] },
   { id: 'pent-box2', title: 'A Minor Pentatonic — Box 2', cat: 'lead', hand: 'both', level: 2, grid: 8, bpm: [60, 150], picking: 'alt', tab: upDown('A', 'minorPent', 1, 2, 8, 5), scale: { key: 'A', scale: 'minorPent', deg: 1, nps: 2, minFret: 5 }, tips: ['Box 2 starts where Box 1\'s highest note on each string left off.', 'Watch the B-string shift.'] },
-  { id: 'pent-box3', title: 'A Minor Pentatonic — Box 3', cat: 'lead', hand: 'both', level: 2, grid: 8, bpm: [60, 150], picking: 'alt', tab: upDown('A', 'minorPent', 2, 2, 8, 5), scale: { key: 'A', scale: 'minorPent', deg: 2, nps: 2, minFret: 5 }, tips: ['Box 3 lives around frets 10–13 in A.', 'Find the roots on the D and high e strings.'] },
+  { id: 'pent-box3', title: 'A Minor Pentatonic — Box 3', cat: 'lead', hand: 'both', level: 2, grid: 8, bpm: [60, 150], picking: 'alt', tab: upDown('A', 'minorPent', 2, 2, 8, 5), scale: { key: 'A', scale: 'minorPent', deg: 2, nps: 2, minFret: 5 }, tips: ['Box 3 lives around frets 10–13 in A.', 'Find the [[root|roots]] on the D and high e strings.'] },
   { id: 'pent-box4', title: 'A Minor Pentatonic — Box 4', cat: 'lead', hand: 'both', level: 2, grid: 8, bpm: [60, 150], picking: 'alt', tab: upDown('A', 'minorPent', 3, 2, 8, 5), scale: { key: 'A', scale: 'minorPent', deg: 3, nps: 2, minFret: 5 }, tips: ['A great shape for big bends on the G and B strings.'] },
   { id: 'pent-box5', title: 'A Minor Pentatonic — Box 5', cat: 'lead', hand: 'both', level: 2, grid: 8, bpm: [60, 150], picking: 'alt', tab: upDown('A', 'minorPent', 4, 2, 8, 5), scale: { key: 'A', scale: 'minorPent', deg: 4, nps: 2, minFret: 5 }, tips: ['Box 5 connects back into Box 1 an octave up (17th fret) — or down at the 5th.'] },
   {
@@ -261,7 +261,7 @@ export const EXERCISES = [
   {
     id: 'screaming-bend', title: 'Screaming Bend Lick', cat: 'lead', hand: 'fret', level: 2, grid: 8, bpm: [60, 130], picking: 'alt',
     tab: bars('1:5 2:8 2:5 3:7 3:7b _ 3:5 _', '4:7 _ 4:5 4:7 5:7~ _ _ _', '1:8 1:5 2:8 2:5 1:8b _ 1:5 _', '2:5 _ 3:7 3:5 4:7~ _ _ _'),
-    tips: ['A classic phrase shape: run down, bend, resolve to the root.', 'Make the vibrato at the end even and wide — it is your signature.'],
+    tips: ['A classic phrase shape: run down, bend, resolve to the [[root]].', 'Make the vibrato at the end even and wide — it is your signature.'],
   },
   {
     id: 'legato-box1', title: 'Box 1 Legato', cat: 'fretting', hand: 'fret', level: 2, grid: 8, bpm: [60, 150], picking: 'alt',
@@ -271,7 +271,7 @@ export const EXERCISES = [
   {
     id: 'blues-crawl', title: 'Blues Note Crawl', cat: 'lead', hand: 'fret', level: 2, grid: 8, bpm: [60, 130], picking: 'alt',
     tab: bars('3:5 3:7 3:8h 3:7p 3:5p 4:7 - 4:5', '4:7 _ 4:5 _ 5:7 5:6 5:5 _', '6:8 _ 6:5 _ 5:5 5:6h 5:7h _', '5:7~ _ _ _ - - - -'),
-    tips: ['The flat-5 "blue note" (E♭ in A) is a passing note — don\'t sit on it.', 'Slide or hammer through it for that greasy, bluesy tension and release.'],
+    tips: ['The flat-5 "[[blue-note|blue note]]" (E♭ in A) is a passing note — don\'t sit on it.', 'Slide or hammer through it for that greasy, bluesy tension and release.'],
   },
   {
     id: 'first-flight', title: 'First Flight Solo', cat: 'lead', hand: 'both', level: 3, grid: 8, bpm: [60, 120], picking: 'alt',
@@ -279,13 +279,13 @@ export const EXERCISES = [
       '1:5 _ 2:8 _ 2:5 _ 3:7 _', '3:7b _ _ _ 3:5 _ 4:7 _', '4:5 4:7h 3:5 3:7h 2:5 2:8h 1:5 _', '1:8b~ _ _ _ _ _ - -',
       '2:8 2:5 3:7 3:5 4:7 4:5 5:7 _', '5:5 _ 6:8 _ 6:5 _ - -', '3:7b _ 3:5 _ 4:7 _ 4:5 _', '5:7~ _ _ _ _ _ _ _',
     ),
-    tips: ['An 8-bar solo built entirely from A minor pentatonic Box 1.', 'Bars 1–4 "ask a question", bars 5–8 "answer" — that is phrasing.', 'Play it over the Jam Room in A minor once you have it.'],
+    tips: ['An 8-bar solo built entirely from A minor pentatonic Box 1.', 'Bars 1–4 "ask a question", bars 5–8 "answer" — that is [[phrasing]].', 'Play it over the Jam Room in A minor once you have it.'],
   },
 
   // ---------------- Unit 5: Minor Key Metal ----------------
-  { id: 'minor-3nps', title: 'A Natural Minor — 3 Notes per String', cat: 'lead', hand: 'both', level: 2, grid: 12, bpm: [50, 140], picking: 'alt', tab: upDown('A', 'minor', 0, 3, 12), scale: { key: 'A', scale: 'minor', deg: 0, nps: 3 }, tips: ['Three notes on every string makes alternate picking patterns repeat neatly.', 'Fingerings: 1-2-4 or 1-3-4 depending on the gaps.'] },
+  { id: 'minor-3nps', title: 'A Natural Minor — 3 Notes per String', cat: 'lead', hand: 'both', level: 2, grid: 12, bpm: [50, 140], picking: 'alt', tab: upDown('A', 'minor', 0, 3, 12), scale: { key: 'A', scale: 'minor', deg: 0, nps: 3 }, tips: ['[[three-nps|Three notes on every string]] makes alternate picking patterns repeat neatly.', 'Fingerings: 1-2-4 or 1-3-4 depending on the gaps.'] },
   { id: 'minor-fours', title: 'Fours Down the Scale', cat: 'picking', hand: 'both', level: 3, grid: 16, bpm: [50, 140], picking: 'alt', tab: fours('A', 'minor', 0, 3), tips: ['Sequence: play four notes up, then start again from the second note.', 'Sequences turn boring scales into musical runs — used in countless metal solos.'] },
-  { id: 'harmonic-3nps', title: 'A Harmonic Minor — 3 Notes per String', cat: 'lead', hand: 'both', level: 3, grid: 12, bpm: [50, 130], picking: 'alt', tab: upDown('A', 'harmonicMinor', 0, 3, 12), scale: { key: 'A', scale: 'harmonicMinor', deg: 0, nps: 3 }, tips: ['The raised 7th (G♯) creates the dramatic step-and-a-half jump from F.', 'This is the "neoclassical" sound.'] },
+  { id: 'harmonic-3nps', title: 'A Harmonic Minor — 3 Notes per String', cat: 'lead', hand: 'both', level: 3, grid: 12, bpm: [50, 130], picking: 'alt', tab: upDown('A', 'harmonicMinor', 0, 3, 12), scale: { key: 'A', scale: 'harmonicMinor', deg: 0, nps: 3 }, tips: ['The raised [[major-7th|7th]] (G♯) creates the dramatic step-and-a-half jump from F.', 'This is the "neoclassical" sound.'] },
   {
     id: 'neoclassical-lick', title: 'Neoclassical Cascade', cat: 'lead', hand: 'both', level: 3, grid: 12, bpm: [50, 130], picking: 'alt',
     tab: bars('1:8 1:7 1:5 1:7 1:5 2:9 1:5 2:9 2:6 2:9 2:6 2:5', '2:6 2:5 2:3 2:5 2:3 2:1 2:3 2:1 3:4 2:1 3:4 3:2', '3:4 3:2 3:1 3:2 _ _ 2:5 _ _ 1:5~ _ _'),
@@ -294,13 +294,13 @@ export const EXERCISES = [
   {
     id: 'phrygian-grinder', title: 'Phrygian Grinder', cat: 'riff', hand: 'pick', level: 2, grid: 16, bpm: [70, 160], picking: 'alt', style: 'Dark modern metal riff',
     tab: bars('6:0m 6:0m 6:1> _ 6:0m 6:0m 6:3> _ 6:0m 6:0m 6:1> _ 6:0m 6:0m 6:5> 6:3>', '6:0m 6:0m 6:1> _ 6:0m 6:0m 6:3> _ 6:0m 6:0m 5:1> _ 5:0 _ 6:1 _'),
-    tips: ['E Phrygian = E minor with a flat 2nd (F). That half step is instant menace.', 'Keep your picking hand moving in constant sixteenths.', 'The B♭ in bar 2 is the "evil" flat 5 — a little spice.'],
+    tips: ['E Phrygian = E minor with a [[minor-2nd|flat 2nd]] (F). That half step is instant menace.', 'Keep your picking hand moving in constant sixteenths.', 'The B♭ in bar 2 is the "evil" [[tritone|flat 5]] — a little spice.'],
   },
   {
     id: 'twin-lead-a', title: 'Twin Lead — Melody', cat: 'lead', hand: 'both', level: 2, grid: 8, bpm: [60, 140], picking: 'alt', style: 'Twin-guitar harmony (you play melody)',
     tab: bars('3:9 3:11 3:12 2:10 2:12 _ 2:10 3:12', '3:11 3:12 2:10 3:11 3:9 _ _ _', '3:12 2:10 2:12 2:13 2:15 _ 2:13 2:12', '2:10 2:12 2:13 2:10 2:12 _ _ _'),
     harmony: bars('2:8 2:10 2:12 1:8 1:10 _ 1:8 1:7', '2:10 1:7 1:8 2:10 2:8 _ _ _', '1:7 1:8 1:10 1:12 1:14 _ 1:12 1:10', '1:8 1:10 1:12 1:8 1:10 _ _ _'),
-    tips: ['You play the melody; the app plays the harmony a third above.', 'Twin-lead bands stack two guitars a diatonic third apart — instantly epic.', 'Toggle "Harmony" off to hear your part alone.'],
+    tips: ['You play the melody; the app plays the harmony a third above.', 'Twin-lead bands stack two guitars a [[diatonic]] third apart — instantly epic.', 'Toggle "Harmony" off to hear your part alone.'],
   },
   {
     id: 'twin-lead-b', title: 'Twin Lead — Harmony', cat: 'lead', hand: 'both', level: 3, grid: 8, bpm: [60, 140], picking: 'alt', style: 'Twin-guitar harmony (you play harmony)',
@@ -320,7 +320,7 @@ export const EXERCISES = [
     ),
     tips: ['Bars 1–2: outside picking — the pick travels around the outside of the two strings.', 'Bars 3–4: inside picking — the pick is "trapped" between the strings. Most players find one harder.', 'Spend extra time on whichever feels worse.'],
   },
-  { id: 'sextuplet-climb', title: 'Sextuplet Climber', cat: 'picking', hand: 'pick', level: 3, grid: 12, bpm: [50, 140], picking: 'alt', tab: stringPairs('A', 'minor'), tips: ['Six notes across two strings, then shift up a string — a staple metal run shape.', 'Triplet feel: count "1-trip-let 2-trip-let".', 'Start painfully slowly; speed comes from accuracy.'] },
+  { id: 'sextuplet-climb', title: 'Sextuplet Climber', cat: 'picking', hand: 'pick', level: 3, grid: 12, bpm: [50, 140], picking: 'alt', tab: stringPairs('A', 'minor'), tips: ['Six notes across two strings, then shift up a string — a staple metal run shape.', '[[triplet|Triplet]] feel: count "1-trip-let 2-trip-let".', 'Start painfully slowly; speed comes from accuracy.'] },
   { id: 'legato-rolls', title: 'Legato Rolls (3nps)', cat: 'fretting', hand: 'fret', level: 3, grid: 12, bpm: [50, 140], picking: 'alt', tab: legatoRun('A', 'minor', 0, 12), tips: ['Pick the first note on each string, hammer the next two; on the way down, pull off.', 'Every note equal in volume — record yourself to check.', 'Mute with the picking palm and the fretting index finger.'] },
   {
     id: 'skip-rope', title: 'Skip Rope (String Skipping)', cat: 'picking', hand: 'both', level: 3, grid: 16, bpm: [50, 140], picking: 'alt',
@@ -330,9 +330,9 @@ export const EXERCISES = [
       rep('4:5 4:9 2:8 2:12 2:8 4:9 4:5 4:9', 2),
       rep('4:2 4:6 2:5 2:9 2:5 4:6 4:2 4:6', 2),
     ),
-    tips: ['Jump from the D string to the B string, skipping the G — keep the G muted.', 'Chord tones of Am – F – G – E: the classic minor progression with a harmonic-minor twist.', 'Aim the pick: small, precise movements.'],
+    tips: ['Jump from the D string to the B string, skipping the G — keep the G muted.', '[[arpeggio|Chord tones]] of Am – F – G – E: the classic minor progression with a harmonic-minor twist.', 'Aim the pick: small, precise movements.'],
   },
-  { id: 'economy-run', title: 'Economy Picking Run', cat: 'picking', hand: 'pick', level: 3, grid: 12, bpm: [50, 140], picking: econPick(35), tab: upDown('A', 'minor', 0, 3, 12), tips: ['When you change string in the same direction, keep the pick moving that way — a mini-sweep.', 'Ascending: Down-Up-Down, Down-Up-Down… Descending: Up-Down-Up, Up-Down-Up…', 'Follow the ⊓ / V markings.'] },
+  { id: 'economy-run', title: 'Economy Picking Run', cat: 'picking', hand: 'pick', level: 3, grid: 12, bpm: [50, 140], picking: econPick(35), tab: upDown('A', 'minor', 0, 3, 12), tips: ['When you change string in the same direction, keep the pick moving that way — a mini-sweep.', 'Ascending: Down-Up-Down, Down-Up-Down… Descending: Up-Down-Up, Up-Down-Up…', 'Follow the [[pick-strokes|⊓ / V]] markings.'] },
   {
     id: 'mini-sweep', title: 'Mini Sweeps (3-string)', cat: 'picking', hand: 'both', level: 3, grid: 12, bpm: [40, 120], picking: 'DDDU',
     tab: bars(
@@ -358,22 +358,22 @@ export const EXERCISES = [
   {
     id: 'triad-flavours', title: 'Power vs Major vs Minor', cat: 'riff', hand: 'both', level: 1, grid: 8, bpm: [60, 90], picking: 'down',
     tab: ch(bars('{E5} _ _ _ {Eopen} _ _ _', '{Emopen} _ _ _ - - - -', '{A5r} _ _ _ {Aopen} _ _ _', '{Amopen} _ _ _ - - - -')),
-    tips: ['Listen: the power chord is neither happy nor sad — it has no 3rd.', 'Major = bright. Minor = dark. Only one note (the 3rd) is different!', 'Spot the moving note: G♯ → G in E, C♯ → C in A.'],
+    tips: ['Listen: the power chord is neither happy nor sad — it has no [[major-3rd|3rd]].', 'Major = bright. Minor = dark. Only one note (the 3rd) is different!', 'Spot the moving note: G♯ → G in E, C♯ → C in A.'],
   },
   {
     id: 'epic-cadence', title: 'Epic Minor Cadence', cat: 'riff', hand: 'both', level: 2, grid: 8, bpm: [80, 160], picking: 'down', style: 'i – ♭VI – ♭VII in A minor',
     tab: ch(bars('{A5}m {A5}m {A5}m {A5}m {A5} _ {A5} _', '{F5} _ _ _ {F5}m {F5}m {G5} _', '{A5}m {A5}m {A5}m {A5}m {A5} _ {A5} _', '{F5} _ {G5} _ {A5} _ _ _')),
-    tips: ['i – ♭VI – ♭VII (Am – F – G) is the "epic" metal progression.', 'Hear how G pulls back home to A? That is tension and resolution.'],
+    tips: ['[[roman-numerals|i – ♭VI – ♭VII]] (Am – F – G) is the "epic" metal progression.', 'Hear how G pulls back home to A? That is [[tension|tension and resolution]].'],
   },
   {
     id: 'dorian-groove', title: 'Dorian Groove', cat: 'riff', hand: 'both', level: 2, grid: 8, bpm: [80, 150], picking: 'alt', style: 'Classic hard-rock groove',
     tab: bars('6:0 _ 5:2 5:4 6:0 _ 4:2 4:4', '6:0 _ 5:2 5:4 4:2 _ 4:4 4:2', '6:0 _ 5:2 5:4 6:0 _ 4:2 4:4', '4:5 4:4 4:2 5:4 5:2 _ 6:0 _'),
-    tips: ['E Dorian is E minor with a raised 6th (C♯) — brighter, groovier minor.', 'Let the riff swing slightly and hit the open E hard.'],
+    tips: ['E Dorian is E minor with a raised [[major-6th|6th]] (C♯) — brighter, groovier minor.', 'Let the riff swing slightly and hit the open E hard.'],
   },
   {
     id: 'desert-lick', title: 'Desert Scale Lick', cat: 'lead', hand: 'both', level: 3, grid: 8, bpm: [60, 140], picking: 'alt', style: 'Phrygian dominant',
     tab: bars('6:0 6:1 6:4 6:5 6:4 6:1 6:0 -', '5:2 5:3 5:2 6:5 6:4 6:5 6:4 6:1', '6:0m 6:0m 6:1 6:0m 6:0m 6:4 6:5 6:4', '6:1 _ _ _ 6:0~ _ _ _'),
-    tips: ['Phrygian dominant: flat 2nd AND major 3rd (F and G♯ over E).', 'That 3-fret gap from F to G♯ gives the exotic, "desert" sound.'],
+    tips: ['[[mode|Phrygian dominant]]: flat 2nd AND [[major-3rd|major 3rd]] (F and G♯ over E).', 'That 3-fret gap from F to G♯ gives the exotic, "desert" sound.'],
   },
 ];
 

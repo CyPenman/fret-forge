@@ -80,6 +80,7 @@ export function mount(el, opts2 = {}) {
     id: 'theory-quiz',
     icon: '🧠',
     title: 'Theory Quiz',
+    learn: [['root', 'root'], ['interval', 'intervals'], ['key', 'keys'], ['roman-numerals', 'chord numbers']],
     desc: 'Ten quick questions on the fretboard, chords, keys and scales.',
     embedded: opts2.embedded,
     maxScore: 10,

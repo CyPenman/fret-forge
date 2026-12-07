@@ -5,9 +5,10 @@ import { unitUnlocked, lessonUnlocked, unitProgress } from '../lib/session.js';
 
 export function render(root) {
   root.appendChild(h('h1', 'Learning path'));
-  root.appendChild(h('p.muted', 'Seven units that rebuild your riffing, then add the theory and lead skills. Units unlock as you go (or turn on "Unlock everything" in Settings).'));
+  root.appendChild(h('p.muted', 'Eight units that rebuild your riffing and explain the theory behind it from zero. Units unlock as you go (or turn on "Unlock everything" in Settings).'));
   const done = Object.values(store.state.lessons).filter((l) => l.done).length;
   const total = UNITS.reduce((a, u) => a + lessonsInUnit(u.id).length, 0);
+  root.appendChild(h('a.list-item.card-link', { href: '#/theory' }, h('span.ico', '📖'), h('div.grow', h('b', 'Theory Guide'), h('div.meta', 'Every term explained in plain English — root, intervals, scales, keys, rhythm — with sounds and diagrams.')), h('span.go', '›')));
   root.appendChild(h('div.card.tight', h('div.row.between', h('b', `${done} / ${total} lessons`), h('span.muted', `${Math.round((done / total) * 100)}%`)), progressBar(done / total)));
 
   for (const u of UNITS) {

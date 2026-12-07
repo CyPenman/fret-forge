@@ -1,4 +1,4 @@
-import { h, seg, stepper, toast, keepAwake, fmtTime } from '../lib/ui.js';
+import { h, seg, stepper, toast, keepAwake, fmtTime, term } from '../lib/ui.js';
 import * as store from '../lib/store.js';
 import { Sequencer, click, setClickVolume } from '../lib/audio.js';
 
@@ -110,7 +110,7 @@ export function render(root) {
     },
   });
 
-  root.appendChild(h('div.card', bpmEl, h('div.stat-label', { style: { textAlign: 'center' } }, 'BPM'), beatsEl, info, st, h('div.row', { style: { justifyContent: 'center', marginTop: '10px' } }, tapBtn), h('div', { style: { marginTop: '12px' } }, playBtn)));
+  root.appendChild(h('div.card', bpmEl, h('div.stat-label', { style: { textAlign: 'center' } }, term('bpm', 'BPM'), ' · beats per minute'), beatsEl, info, st, h('div.row', { style: { justifyContent: 'center', marginTop: '10px' } }, tapBtn), h('div', { style: { marginTop: '12px' } }, playBtn)));
 
   const trainerBox = h('div' + (trainer ? '' : '.hidden'));
   const num = (val, min, max, on) => {
@@ -128,7 +128,7 @@ export function render(root) {
   root.appendChild(
     h('div.card',
       h('label.field', h('span', 'Time signature'), seg([[4, '4/4'], [3, '3/4'], [2, '2/4'], [6, '6/8']], sig, (v) => { sig = v; drawBeats(); restart(); })),
-      h('label.field', h('span', 'Subdivision'), seg([[1, '♩'], [2, '♫ 8ths'], [3, 'Triplets'], [4, '16ths']], sub, (v) => { sub = v; restart(); })),
+      h('label.field', h('span', term('subdivision', 'Subdivision'), ' — clicks per beat'), seg([[1, '♩'], [2, '♫ 8ths'], [3, 'Triplets'], [4, '16ths']], sub, (v) => { sub = v; restart(); })),
       h('div.switch', h('span', 'Accent beat 1'), h('input', { type: 'checkbox', checked: accent, onchange: (e) => { accent = e.target.checked; drawBeats(); } })),
       h('div.switch', h('span', h('b', '📈 Speed trainer'), h('br'), h('small.muted', 'Automatically raise the tempo as you play')), h('input', { type: 'checkbox', checked: trainer, onchange: (e) => { trainer = e.target.checked; trainerBox.classList.toggle('hidden', !trainer); } })),
       trainerBox,

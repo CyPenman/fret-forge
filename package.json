@@ -1,6 +1,7 @@
 {
   "name": "fret-forge",
   "private": true,
+  "type": "module",
   "description": "Guitar practice PWA for rock & metal players",
   "scripts": {
     "start": "python3 -m http.server 8000",

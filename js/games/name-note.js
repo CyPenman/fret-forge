@@ -12,6 +12,7 @@ export function mount(el, opts = {}) {
     id: 'name-note',
     icon: '🔤',
     title: 'Name That Note',
+    learn: [['musical-alphabet', 'the 12 note names'], ['sharp', 'sharps'], ['flat', 'flats']],
     desc: 'A dot appears on the neck — tap its name. 60 seconds.',
     embedded: opts.embedded,
     xp: (s) => Math.min(60, s * 2),

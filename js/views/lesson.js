@@ -1,8 +1,9 @@
-import { h, toast } from '../lib/ui.js';
+import { h, toast, term } from '../lib/ui.js';
 import * as store from '../lib/store.js';
 import { LESSON_BY_ID, UNITS, lessonsInUnit, LESSONS } from '../content/lessons.js';
 import { lessonUnlocked } from '../lib/session.js';
 import { renderBlocks } from './components.js';
+import { TERM_BY_ID, termsIn } from '../content/glossary.js';
 
 export function render(root, { params }) {
   const lesson = LESSON_BY_ID[params[0]];
@@ -22,6 +23,18 @@ export function render(root, { params }) {
   const body = h('div.lesson-body');
   root.appendChild(body);
   const cleanup = renderBlocks(body, lesson.blocks);
+
+  // every glossary word used in this lesson, in one place
+  const text = lesson.blocks.map((b) => [b.text, b.q, b.explain, b.caption, ...(b.items || []), ...(b.options || []), ...(b.head || []), ...(b.rows || []).flat()].filter(Boolean).join(' ')).join(' ');
+  const words = [...new Set(termsIn(text))].filter((id) => TERM_BY_ID[id]);
+  if (words.length) {
+    root.appendChild(
+      h('div.card.tight', { style: { marginTop: '14px' } },
+        h('div.stat-label', '📖 Words in this lesson — tap to revise'),
+        h('div.words', { style: { marginTop: '6px' } }, ...words.map((id) => term(id, TERM_BY_ID[id].term))),
+      ),
+    );
+  }
 
   const doneBtn = h('button.btn.primary.lg.block', { type: 'button' });
   const refresh = () => {

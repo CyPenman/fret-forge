@@ -1,4 +1,5 @@
-import { h, seg } from '../lib/ui.js';
+import { h, seg, term } from '../lib/ui.js';
+import { INTERVAL_TERM } from '../content/glossary.js';
 import { INTERVAL_NAMES } from '../lib/theory.js';
 import { pluck, getCtx } from '../lib/audio.js';
 import { shell, pickOne, rnd } from './common.js';
@@ -16,6 +17,7 @@ export function mount(el, opts = {}) {
     id: 'interval-ear',
     icon: '👂',
     title: 'Interval Ear',
+    learn: [['interval', 'what\'s an interval?'], ['half-step', 'half step'], ['octave', 'octave']],
     desc: 'Hear two notes — name the distance between them. 10 rounds.',
     embedded: opts.embedded,
     maxScore: 10,
@@ -76,7 +78,7 @@ export function mount(el, opts = {}) {
           feedback.className = 'feedback good';
         } else {
           btn.classList.add('wrong');
-          feedback.textContent = `It was a ${INTERVAL_NAMES[cur.iv]}`;
+          feedback.replaceChildren('It was a ', term(INTERVAL_TERM[cur.iv] || 'interval', INTERVAL_NAMES[cur.iv]));
           feedback.className = 'feedback bad';
           setTimeout(sound, 200);
         }

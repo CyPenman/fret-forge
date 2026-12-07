@@ -71,10 +71,12 @@ export function render(root) {
   }
 
   // --- continue learning
-  const next = nextLessons()[0];
-  if (next) {
+  // one playing lesson + one theory lesson, so the theory unit is never buried
+  const open = nextLessons();
+  const picks = [open.find((l) => l.unit !== 'u0'), open.find((l) => l.unit === 'u0')].filter(Boolean);
+  if (picks.length) root.appendChild(h('div.section-title', 'Continue learning'));
+  for (const next of picks) {
     const unit = UNITS.find((u) => u.id === next.unit);
-    root.appendChild(h('div.section-title', 'Continue learning'));
     root.appendChild(h('a.list-item', { href: `#/lesson/${next.id}` }, h('span.ico', unit.icon), h('div.grow', h('b', next.title), h('div.meta', `${unit.title} · ${next.summary}`)), h('span.go', '›')));
   }
 
