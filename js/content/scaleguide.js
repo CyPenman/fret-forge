@@ -42,7 +42,7 @@ export const SCALE_GUIDE = {
     parent: 'minorPent',
     parentText: 'The minor pentatonic plus two notes: the [[major-2nd|2]] and the [[minor-6th|♭6]] (purple). They fill the gaps, so melodies can move in smooth steps.',
     where: ['Melodic metal solos and twin leads.', 'Epic chord progressions like i – ♭VI – ♭VII (Am – F – G).', 'Countless riffs, especially ones that move around the low E string.'],
-    use: ['Learn it **3 notes per string** (Pos 1–7) — great for fast picking runs.', 'Lean on the ♭6 for drama; resolve it down to the 5.', 'Same notes as its [[relative|relative major]] three frets up (A minor = C major).'],
+    use: ['For improvising, learn it as **boxes**: the minor pentatonic box you know plus the 2 and ♭6. For fast picking runs, learn the **3 notes per string** shapes too.', 'Lean on the ♭6 for drama; resolve it down to the 5.', 'Same notes as its [[relative|relative major]] three frets up (A minor = C major).'],
     lick: [0, 2, 3, 5, 7, 8, 7, 5, 3, 2, 0], drone: [0, 7, 12],
     jam: { prog: 'i-VI-VII', style: 'metal' },
   },

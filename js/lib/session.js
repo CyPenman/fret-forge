@@ -1,7 +1,8 @@
 // Progression rules (what's unlocked) and the daily session builder.
 import { UNITS, LESSONS, lessonsInUnit, lessonExercises } from '../content/lessons.js';
 import { EXERCISES, EX_BY_ID } from '../content/exercises.js';
-import { state, lessonDone, handBalance, today, exRec } from './store.js';
+import { state, lessonDone, handBalance, today, exRec, setSetting } from './store.js';
+import { permutationWarmup, scaleWorkout, PERMS } from '../content/daily.js';
 
 export function seeded(seedStr) {
   let h = 1779033703 ^ seedStr.length;
@@ -76,8 +77,8 @@ export const SESSION_LENGTHS = [10, 15, 20, 30, 45, 60];
 
 const TEMPLATES = {
   10: [['warmup', 2], ['pick', 3], ['fret', 3], ['game', 2]],
-  15: [['warmup', 2], ['pick', 3], ['fret', 3], ['riff', 5], ['game', 2]],
-  20: [['warmup', 3], ['pick', 4], ['fret', 4], ['riff', 6], ['game', 3]],
+  15: [['warmup', 2], ['pick', 3], ['fret', 2], ['riff', 3], ['lead', 3], ['game', 2]],
+  20: [['warmup', 3], ['pick', 4], ['fret', 3], ['riff', 5], ['lead', 3], ['game', 2]],
   30: [['warmup', 3], ['pick', 6], ['fret', 6], ['riff', 7], ['lead', 5], ['game', 3]],
   45: [['warmup', 5], ['pick', 8], ['fret', 8], ['riff', 10], ['lead', 9], ['game', 5]],
   60: [['warmup', 5], ['pick', 10], ['fret', 10], ['riff', 12], ['lead', 10], ['song', 8], ['game', 5]],
@@ -118,7 +119,33 @@ function candidates(slot, avail) {
 const FALLBACK = { pick: ['pickAny', 'warmup'], fret: ['fretAny', 'warmup'], riff: ['pick', 'fret', 'warmup'], lead: ['fret', 'riff', 'warmup'] };
 const CAT_SLOT_LABEL = { warmup: 'Warm-up', picking: 'Picking hand', fretting: 'Fretting hand', riff: 'Riffs & rhythm', lead: 'Lead & scales' };
 
-export function buildSession(minutes, seedExtra = '') {
+/** Re-roll today's session ("Shuffle" on the home screen). */
+export function sessionSeedExtra() {
+  const sh = state.settings.shuffle;
+  return sh && sh.day === today() ? ':' + sh.n : '';
+}
+export function reshuffleSession() {
+  const sh = state.settings.shuffle;
+  setSetting('shuffle', { day: today(), n: sh && sh.day === today() ? sh.n + 1 : 1 });
+}
+
+export function unlockedUnits() {
+  return Object.fromEntries(UNITS.map((u) => [u.id, unitUnlocked(u)]));
+}
+
+/** Today's warm-up: rotates between a classic warm-up, a finger-permutation workout and a scale warm-up. */
+function generatedWarmup(kind, rand, unlocked) {
+  if (kind === 1) {
+    const perms = unlocked.u2 || unlocked.u3 ? PERMS : PERMS.slice(0, 6);
+    const variants = unlocked.u2 ? ['straight', 'climb', 'skip'] : ['straight', 'climb'];
+    const variant = variants[Math.floor(rand() * variants.length)];
+    const fret = 1 + Math.floor(rand() * (variant === 'climb' ? 7 : 10));
+    return permutationWarmup(perms[Math.floor(rand() * perms.length)], fret, variant);
+  }
+  return scaleWorkout(rand, unlocked, { warmup: true });
+}
+
+export function buildSession(minutes, seedExtra = sessionSeedExtra()) {
   const rand = seeded(today() + ':' + minutes + seedExtra);
   const tmpl = (TEMPLATES[minutes] || TEMPLATES[20]).map(([s, m]) => [s, m]);
   // hand balance nudge: move a minute towards the neglected hand
@@ -142,6 +169,8 @@ export function buildSession(minutes, seedExtra = '') {
   const used = new Set();
   const learningSongs = state.songs.filter((s) => s.status !== 'done');
   const dayNum = Math.floor(Date.now() / 86400000);
+  const unlocked = unlockedUnits();
+  const shuffled = !!seedExtra;
   const blocks = [];
 
   for (const [slot0, mins] of tmpl) {
@@ -161,6 +190,21 @@ export function buildSession(minutes, seedExtra = '') {
         .map((x) => ({ x, r: ((state.games[x.id] && state.games[x.id].plays) || 0) + rand() * 1.5 }))
         .sort((a, b) => a.r - b.r)[0].x;
       blocks.push({ kind: 'game', slot, label: SLOT_LABEL.game, minutes: mins, gameId: g.id, hand: 'theory', title: g.title });
+      continue;
+    }
+    // Generated exercises keep the routine fresh: the warm-up rotates daily between three kinds,
+    // and every other day the lead slot is a scale workout in a new key, box and pattern.
+    if (slot === 'warmup') {
+      const kind = shuffled ? Math.floor(rand() * 3) : dayNum % 3;
+      if (kind > 0) {
+        const ex = generatedWarmup(kind, rand, unlocked);
+        blocks.push({ kind: 'exercise', slot, label: kind === 1 ? 'Warm-up · fingers' : 'Warm-up · scales', minutes: mins, ex, exId: ex.id, hand: ex.hand, title: ex.title });
+        continue;
+      }
+    }
+    if (slot === 'lead' && (shuffled ? rand() < 0.5 : dayNum % 2 === 0 || !candidates('lead', avail).length)) {
+      const ex = scaleWorkout(rand, unlocked);
+      blocks.push({ kind: 'exercise', slot, label: 'Scales & improvising', minutes: mins, ex, exId: ex.id, hand: 'both', title: ex.title, improv: true });
       continue;
     }
     let pool = candidates(slot, avail).filter((e) => !used.has(e.id));
@@ -186,7 +230,7 @@ export function buildSession(minutes, seedExtra = '') {
     const scored = pool.map((e) => {
       const r = exRec(e.id);
       const days = r.lastAt ? Math.min(14, (Date.now() - r.lastAt) / 86400000) : 10;
-      return { e, score: days + (fresh.has(e.id) ? 6 : 0) + rand() * 4 };
+      return { e, score: days + (fresh.has(e.id) ? 4 : 0) + rand() * 4 };
     });
     scored.sort((a, b) => b.score - a.score);
     const ex = scored[0].e;

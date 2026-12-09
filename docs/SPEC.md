@@ -119,15 +119,17 @@ The player picks a length, and the app builds a timed routine from fixed templat
 | Length | Warm-up | Picking hand | Fretting hand | Riffs | Lead | Your song | Game |
 |---|---|---|---|---|---|---|---|
 | 10 | 2 | 3 | 3 | | | | 2 |
-| 15 | 2 | 3 | 3 | 5 | | | 2 |
-| 20 | 3 | 4 | 4 | 6 | | | 3 |
+| 15 | 2 | 3 | 2 | 3 | 3 | | 2 |
+| 20 | 3 | 4 | 3 | 5 | 3 | | 2 |
 | 30 | 3 | 6 | 6 | 7 | 5 | | 3 |
 | 45 | 5 | 8 | 8 | 10 | 9 | | 5 |
 | 60 | 5 | 10 | 10 | 12 | 10 | 8 | 5 |
 
 How each slot gets filled:
 - **Hand balancing.** The app tracks minutes for each hand over the last 7 days. If one hand has had less than 42% of the time, minutes move from the other hand's slot to the weaker one.
-- **Exercise choice.** Only unlocked exercises are used. Each one gets a score: days since it was last practised (up to 14), +6 if it belongs to the lesson currently being studied, plus a little randomness seeded by the date. The highest score wins. The same day and length always give the same plan.
+- **Exercise choice.** Only unlocked exercises are used. Each one gets a score: days since it was last practised (up to 14), +4 if it belongs to the lesson currently being studied, plus a little randomness seeded by the date. The highest score wins. The same day and length always give the same plan, unless the player taps **🔀 Shuffle** on Home to re-roll it. Finishing a session block (30 seconds or more) counts as practising that exercise, even if its tab was never played, so the next day's plan moves on.
+- **Warm-up rotation.** The warm-up cycles daily through three kinds: a classic warm-up from the library; a **finger workout**, which uses one of 14 finger orders (1-3-2-4, 2-4-1-3…) at a random fret, played straight, as a diagonal climb, or with string skipping; and a **scale warm-up** (see below).
+- **Scale workouts.** Every other day the Lead slot is a generated scale drill instead of a fixed exercise. Each drill uses a key, a scale the player has reached on the learning path, a box and a pattern (see 5.7). The block also shows one rule from the improvisation workout, with links to the Jam Room and the shape. The Practice tab shows a separate *Today's scale workout* that opens in the Scale Explorer.
 - **Songs.** On alternate days, with at least 15 minutes, the Riffs slot becomes **Your songs** and picks the song that has gone longest without practice.
 - **Game.** The game slot picks the least-played game, apart from the mic-based one.
 - **Full length guaranteed.** When few exercises are unlocked, early on, an exercise may repeat (never twice in a row). The session always fills the chosen length.
@@ -195,7 +197,26 @@ This was added after the player said they didn't know what a "root" was. The aim
 
 ### 5.7 Scale Explorer
 
-The Scale Explorer covers 12 scales in any key, on the whole neck or in five hand-sized positions. Dots can show intervals or note names, and tapping a dot plays it.
+The Scale Explorer covers 12 scales in any key, on the whole neck or in hand-sized positions. Dots can show intervals or note names, and tapping a dot plays it. **Highlight → Chord tones** greys out everything except the root, 3rd and 5th: the notes to land on.
+
+**Positions.**
+- **Boxes (default):** every scale has five positions, built on the pentatonic box the player already knows. The natural minor box is the minor pentatonic box plus the 2 and ♭6. The blues box is the minor pentatonic box plus the ♭5. Notes added to the box are coloured, so the 7-note scales and the blues scale read as "the box plus a few notes". Pentatonic notes keep their box fingering. Each added note goes on whichever neighbouring string keeps it inside the box's fret span (`theory.boxPosition`); for example, A natural minor box 1 is 5 7 8 / 5 7 8 / 5 7 / 4 5 7 / 5 6 8 / 5 7 8.
+- **3 per string:** 7-note scales also offer their seven 3-notes-per-string shapes for fast runs.
+
+**🎯 Practise this shape.** Seven drill patterns, generated as playable tab for the chosen key, scale and position (`js/lib/drills.js`). Each pattern has its own reason:
+
+| Drill | What it trains |
+|---|---|
+| Root to root | Starting and ending on home, not on the lowest dot |
+| Groups of 3 / Groups of 4 | Sequences: learning the spaces between notes instead of running the scale like a ladder |
+| Thirds | Melodic leaps instead of step-by-step runs |
+| Chord tones only | The arpeggio hidden in the shape: the safe landing notes |
+| Approach & land | Two scale notes leading into a held chord tone, the basic move of a solo |
+| Along one string | How the boxes connect horizontally |
+
+**🎤 Improvise with it.** A 15-minute workout of six one-rule steps: find home (end on the root); a three-note solo (rhythm over notes); question and answer; land on chord tones; the scale's colour notes (per-scale advice in `js/content/improv.js`, e.g. treat the blues ♭5 as a passing note); and sliding into the next box. It includes a root drone and a link to the Jam Room in the same key.
+
+The research behind this: running scales up and down builds familiarity with the notes, while sequences teach the intervals between them ([Premier Guitar](https://www.premierguitar.com/lessons/joe-gores-the-subversive-guitarist-dont-think-scales-think-sequences), [Guitar World](https://www.guitarworld.com/lessons/scale-sequences-15-hot-patterns-will-fire-your-solos)). Improvising well means targeting chord tones and bridging between them ([TrueFire](https://learn.truefire.com/how-to-improvise-on-guitar)). Natural minor positions contain the minor pentatonic boxes plus the 2 and ♭6 ([Applied Guitar Theory](https://appliedguitartheory.com/lessons/natural-minor-scale/)). The blues ♭5 works best as a passing note ([Guitar World](https://www.guitarworld.com/lessons/taking-blues-scale-to-rock-and-metal)).
 
 | Scale | Explained as a change to |
 |---|---|
@@ -525,6 +546,7 @@ node tools/build-sw.mjs   # after changing any app file: refresh the offline fil
 | `2b70887` | **Version 1:** core engine, curriculum, all screens, tools, games, tabs library, PWA shell and tests |
 | `6a76cb6` | **Theory phase:** Theory Guide (85 terms), tappable terms everywhere, the Theory from Zero unit, full breakdowns for all 12 scales, correct note spelling, more tests |
 | — | **This specification** added at `docs/SPEC.md` |
+| — | **Scales & variety:** box positions for every scale (blues and 7-note scales built on the pentatonic box), scale drills and an improvisation workout in the Scale Explorer, rotating warm-ups and scale workouts in the daily session, Shuffle, and tabs/fretboards that fit phone screens without sideways scrolling |
 
 ---
 

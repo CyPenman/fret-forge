@@ -132,3 +132,56 @@ test('scale comparisons and note spelling', async () => {
   assert.equal(spellNote('E', 1, 2, true), 'F');
   assert.equal(spellNote('C', 6, 4, false), 'F♯');
 });
+
+// ---------- scale shapes, drills and daily variety ----------
+const drills = await import('../js/lib/drills.js');
+const daily = await import('../js/content/daily.js');
+const { seeded } = await import('../js/lib/session.js');
+const frets = (notes, s) => notes.filter((n) => n.s === s).map((n) => n.f);
+
+test('A natural minor box 1 is the pentatonic box plus the 2 and ♭6', () => {
+  const n = theory.boxPosition('A', 'minor', 0);
+  assert.deepEqual([6, 5, 4, 3, 2, 1].map((s) => frets(n, s)), [[5, 7, 8], [5, 7, 8], [5, 7], [4, 5, 7], [5, 6, 8], [5, 7, 8]]);
+  const added = n.filter((x) => !x.skel).map((x) => x.interval);
+  assert.ok(added.every((i) => i === 2 || i === 8));
+});
+
+test('A blues box 1 puts the ♭5 on the A and G strings', () => {
+  const n = theory.boxPosition('A', 'blues', 0);
+  assert.deepEqual(frets(n, 5), [5, 6, 7]);
+  assert.deepEqual(frets(n, 3), [5, 7, 8]);
+  assert.equal(n.filter((x) => x.interval === 6).length, 2);
+});
+
+test('box shapes only contain notes of the scale', () => {
+  for (const scale of Object.keys(theory.SCALES)) {
+    for (let b = 0; b < 5; b++) {
+      const pcs = theory.scalePcs('E', scale);
+      for (const x of theory.boxPosition('E', scale, b)) assert.ok(pcs.includes(x.midi % 12), `${scale} box ${b + 1}`);
+    }
+  }
+});
+
+test('every scale drill in every key and position is valid tab', () => {
+  for (const key of theory.KEYS) {
+    for (const scale of Object.keys(theory.SCALES)) {
+      for (const sys of ['box', '3nps']) {
+        for (let pos = 0; pos < drills.positionCount(scale, sys); pos++) {
+          for (const type of drills.DRILL_ORDER) {
+            const ex = drills.makeDrill({ key, scale, sys, pos, type });
+            const p = parseTab(ex.tab, ex.grid);
+            const fs = p.steps.filter((s) => s.notes).flatMap((s) => s.notes.map((n) => n.f));
+            assert.ok(fs.length >= 4 && Math.min(...fs) >= 0 && Math.max(...fs) <= 20, ex.id);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('generated warm-ups parse and vary', () => {
+  for (const perm of daily.PERMS) for (const v of ['straight', 'climb', 'skip']) parseTab(daily.permutationWarmup(perm, 7, v).tab, 8);
+  const titles = new Set();
+  for (let d = 0; d < 10; d++) titles.add(daily.scaleWorkout(seeded('t' + d), { u4: true, u5: true, u7: true }).title);
+  assert.ok(titles.size >= 7);
+});

@@ -204,3 +204,85 @@ export const PROGRESSIONS = {
   'i-VI-III-VII': { name: 'i – ♭VI – ♭III – ♭VII (melodic punk/metalcore)', chords: [[0, '5'], [8, '5'], [3, '5'], [10, '5']] },
   drone: { name: 'Root drone (one chord)', chords: [[0, '5']] },
 };
+
+// ---------- Box ("CAGED-style") positions ----------
+// Rock players usually learn 7-note scales and the blues scale *on top of* the pentatonic box they
+// already know: A natural minor = A minor pentatonic box + the 2 and ♭6; A blues = the box + the ♭5.
+
+/** The pentatonic that sits inside a scale: major pentatonic for major-3rd scales, else minor. */
+export function skeletonOf(scaleId) {
+  const st = SCALES[scaleId].steps;
+  return st.includes(4) && !st.includes(3) ? 'majorPent' : 'minorPent';
+}
+
+export const isPentatonic = (scaleId) => scaleId === 'minorPent' || scaleId === 'majorPent';
+
+/**
+ * A playable position of any scale built around pentatonic box `box` (0–4). Pentatonic notes keep
+ * their box fingering; every other scale note goes on whichever neighbouring string keeps it inside
+ * the box's fret window. Each note is flagged `skel` (part of the pentatonic box) or not (an added note).
+ */
+export function boxPosition(root, scaleId, box = 0, tuning = TUNINGS.std.midi, minFret = 0) {
+  const r = typeof root === 'number' ? root : pc(root);
+  const skelId = isPentatonic(scaleId) ? scaleId : skeletonOf(scaleId);
+  const skel = scalePosition(r, skelId, box, 2, tuning, minFret);
+  if (skelId === scaleId) return skel.map((n) => ({ ...n, skel: true }));
+  const [lo, hi] = positionRange(skel);
+  const pcs = scalePcs(r, scaleId);
+  const first = {};
+  const last = {};
+  for (const n of skel) {
+    if (first[n.s] == null) first[n.s] = n.midi;
+    last[n.s] = n.midi;
+  }
+  const skelMidi = new Map(skel.map((n) => [n.midi, n]));
+  const dist = (f) => (f < 0 ? Infinity : f < lo ? lo - f : f > hi ? f - hi : 0);
+  const out = [];
+  const movedGap = {};
+  const lowStart = first[6] - 4;
+  const highEnd = last[1] + 4;
+  for (let p = lowStart; p <= highEnd; p++) {
+    const pcp = ((p % 12) + 12) % 12;
+    if (!pcs.includes(pcp)) continue; // e.g. harmonic minor has no ♭7: that box note only marks the string boundary
+    if (skelMidi.has(p)) {
+      out.push({ ...skelMidi.get(p), skel: true });
+      continue;
+    }
+    const mk = (s) => ({ s, f: p - openMidi(s, tuning), interval: (pcp - r + 12) % 12, midi: p, skel: false });
+    if (p < first[6]) {
+      const n = mk(6);
+      if (n.f >= lo) out.push(n);
+      continue;
+    }
+    if (p > last[1]) {
+      const n = mk(1);
+      if (n.f <= hi + 1) out.push(n);
+      continue;
+    }
+    let owner = 1;
+    for (let s = 6; s >= 2; s--) {
+      if (p >= first[s] && p < first[s - 1]) {
+        owner = s;
+        break;
+      }
+    }
+    if (owner === 1) {
+      out.push(mk(1));
+      continue;
+    }
+    const own = mk(owner);
+    const alt = mk(owner - 1);
+    const goHigher = movedGap[owner] || dist(alt.f) <= dist(own.f);
+    if (goHigher) movedGap[owner] = true;
+    out.push(goHigher ? alt : own);
+  }
+  return out.sort((a, b) => b.s - a.s || a.midi - b.midi);
+}
+
+/** Chord tones (root, 3rd, 5th) of a scale's home chord, as semitones above the root. */
+export function chordTones(scaleId) {
+  const st = SCALES[scaleId].steps;
+  const third = st.includes(3) ? 3 : 4;
+  const fifth = st.includes(7) ? 7 : st.includes(6) ? 6 : 8;
+  return [0, third, fifth];
+}

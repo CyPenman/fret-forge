@@ -212,7 +212,7 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
 
 /* ---------- tab ---------- */
 .tab-wrap { overflow-x: auto; padding: 4px 0; }
-.tab-svg { display: block; margin-bottom: 2px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.tab-svg { display: block; max-width: 100%; height: auto; margin-bottom: 2px; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .tab-line { stroke: #4a4a58; stroke-width: 1; }
 .tab-bar { stroke: #6b6b7a; stroke-width: 1.4; }
 .tab-strlabel { fill: var(--muted); font-size: 10px; }
@@ -230,12 +230,22 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
 .tab-slide { stroke: var(--text); stroke-width: 1.4; }
 .player-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .countin { font-family: var(--head); font-size: 1.6rem; color: var(--accent); min-width: 28px; text-align: center; }
+.countin:empty { min-width: 0; }
+.player-bar .grow { min-width: 0; }
+@media (max-width: 380px) {
+  .stepper { gap: 3px; }
+  .stepper .btn.sm { padding: 6px 7px; min-width: 0; }
+  .stepper-mid { min-width: 52px; }
+  .stepper-val { font-size: 1.5rem; }
+}
 
 /* ---------- fretboard ---------- */
 .fb-wrap { overflow-x: auto; padding: 4px 0; -webkit-overflow-scrolling: touch; }
 .fb-svg { display: block; touch-action: manipulation; }
 .fb-wrap.fit { overflow: visible; }
 .fb-wrap.fit .fb-svg { width: 100%; height: auto; }
+.fb-svg { max-width: 100%; height: auto; }
+.fb-wrap.multi .fb-svg + .fb-svg { margin-top: 4px; }
 .fb-wood { fill: #2b1d14; }
 .fb-fret { stroke: #9b9ba6; stroke-width: 2; }
 .fb-nut { stroke: #e9e1c9; stroke-width: 5; }
@@ -354,6 +364,9 @@ table.tt td:first-child { white-space: nowrap; font-weight: 600; }
 .words { display: flex; flex-wrap: wrap; gap: 8px 14px; }
 .card-link { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 12px; }
 .formula-table td.iv { white-space: nowrap; }
+table.formula-table { font-size: 0.8rem; }
+table.formula-table th, table.formula-table td { padding: 5px 4px; }
+table.formula-table th { font-size: 0.68rem; }
 .step-pattern { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 6px 0; font-variant-numeric: tabular-nums; }
 .step-pattern .nt { background: var(--card2); border: 1px solid var(--line); border-radius: 8px; padding: 3px 7px; font-weight: 700; }
 .step-pattern .nt.root { background: #5a1517; border-color: #e5383b; }
@@ -362,3 +375,14 @@ table.tt td:first-child { white-space: nowrap; font-weight: 600; }
 .sg-section h3 { margin: 14px 0 6px; }
 .sg-diff { background: #2c1d4555; border: 1px solid #5b3f8a; border-radius: 10px; padding: 8px 10px; margin: 8px 0; font-size: 0.9rem; }
 .tab-help { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+
+/* ---------- scale explorer: shapes, drills, improv ---------- */
+.fb-m.added circle { fill: #14a594; }
+.lg-dot.added { background: #14a594; }
+.lg-dot.ghost { background: #3a3a46; }
+.seg.drills { display: flex; margin-top: 4px; }
+.seg.drills button { flex: 1 1 46%; text-align: left; }
+.improv-steps { padding-left: 1.3em; margin: 6px 0 12px; }
+.improv-steps li { margin-bottom: 10px; }
+.improv-steps li::marker { color: var(--accent-2); font-weight: 700; }
+.improv-steps p { margin: 2px 0 0; font-size: 0.92rem; }

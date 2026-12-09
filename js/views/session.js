@@ -1,6 +1,8 @@
-import { h, clear, fmtTime, fmtMinutes, handChip, celebrate, toast, keepAwake, progressBar, confirmDialog } from '../lib/ui.js';
+import { h, clear, fmtTime, fmtMinutes, handChip, celebrate, toast, keepAwake, progressBar, confirmDialog, mdEl } from '../lib/ui.js';
 import * as store from '../lib/store.js';
 import { buildSession } from '../lib/session.js';
+import { improvSteps } from '../content/improv.js';
+import { chordTones, INTERVAL_SHORT, SCALES, prettyNote } from '../lib/theory.js';
 import { active, setActiveSession, blockElapsed, blockRemaining } from '../lib/active.js';
 import { exerciseCard } from './components.js';
 import { mountGame } from '../games/index.js';
@@ -34,6 +36,8 @@ export function render(root) {
     const secs = blockElapsed(s);
     const min = Math.round((secs / 60) * 10) / 10;
     if (min >= 0.2) store.logPractice(min, b.hand === 'theory' ? 'theory' : b.hand);
+    // count the block as practised even if the tab was never played, so tomorrow's plan rotates
+    if (b.exId && min >= 0.5) store.touchExercise(b.exId);
     s.log.push({ slot: b.slot, title: b.title, hand: b.hand, minutes: min, exId: b.exId, gameId: b.gameId });
     if (b.songId) {
       const song = store.getSong(b.songId);
@@ -139,9 +143,27 @@ export function render(root) {
     const content = h('div');
     root.appendChild(content);
     if (b.kind === 'exercise') {
-      current = exerciseCard(b.exId, { inSession: true, titleLink: false });
+      current = exerciseCard(b.ex || b.exId, { inSession: true, titleLink: false });
       content.appendChild(current.el);
       content.appendChild(h('p.muted', { style: { fontSize: '0.85rem' } }, 'Start slow. When it is clean three times in a row, nudge the tempo up and log it. Use 📈 Speed up to let the app raise the tempo every loop.'));
+      const d = b.ex && b.ex.drill;
+      if (d && b.improv) {
+        // one improvising rule per day, using the same key and box as the drill
+        const steps = improvSteps(d.scale, { chordTones: chordTones(d.scale).map((x) => INTERVAL_SHORT[x]).join(', '), position: `box ${d.pos + 1}`, next: `box ${((d.pos + 1) % 5) + 1}` });
+        const st = steps[Math.floor(Date.now() / 86400000) % steps.length];
+        content.appendChild(
+          h('div.card',
+            h('div.stat-label', '🎤 Then improvise (last couple of minutes)'),
+            h('h3', { style: { margin: '2px 0 6px' } }, `${st.title} · ${prettyNote(d.key)} ${SCALES[d.scale].name}`),
+            mdEl('p', st.text),
+            h('div.row',
+              h('a.btn.sm.primary', { href: `#/tool/jam?key=${encodeURIComponent(d.key)}` }, '🥁 Jam Room'),
+              h('a.btn.sm', { href: `#/tool/scales?key=${encodeURIComponent(d.key)}&scale=${d.scale}&pos=${d.pos}` }, '🗺 See the shape'),
+            ),
+            h('p.muted', { style: { fontSize: '0.8rem', marginTop: '8px' } }, 'The session timer keeps running while you jam — tap the orange bar to come back.'),
+          ),
+        );
+      }
     } else if (b.kind === 'game') {
       const box = h('div.card');
       content.appendChild(box);

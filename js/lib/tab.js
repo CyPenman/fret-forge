@@ -103,7 +103,7 @@ function s(tag, attrs = {}, text) {
 export function renderTab(container, ex, opts = {}) {
   const parsed = ex.parsed || (ex.parsed = parseTab(ex.tab, ex.grid || 8, ex.beats || 4));
   const tuning = TUNINGS[ex.tuning || 'std'].midi;
-  const width = Math.max(280, opts.width || container.clientWidth || 340);
+  const width = Math.max(220, opts.width || container.clientWidth || 340);
   const grid = parsed.grid;
   const padL = 18;
   const barPad = 8;
@@ -113,6 +113,9 @@ export function renderTab(container, ex, opts = {}) {
   if (fitsOne(stepW) < 2 && parsed.barStarts.length > 1 && fitsOne(minStep) >= 2) {
     stepW = Math.floor(((width - padL - 2) / 2 - barPad * 2) / ((grid / 4) * (parsed.beats || 4)));
   }
+  // Never let a single bar be wider than the screen (16th-note bars used to overflow on phones).
+  const maxStep = Math.floor((width - padL - 2 - barPad * 2) / ((grid / 4) * (parsed.beats || 4)));
+  if (stepW > maxStep) stepW = Math.max(10, maxStep);
   const top = 34;
   const gap = 14;
   const staffH = gap * 5;

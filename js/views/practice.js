@@ -1,11 +1,25 @@
 import { h, handChip } from '../lib/ui.js';
 import * as store from '../lib/store.js';
 import { EXERCISES, CAT_LABEL } from '../content/exercises.js';
-import { availableExercises, GAMES } from '../lib/session.js';
+import { availableExercises, GAMES, unlockedUnits, seeded } from '../lib/session.js';
+import { scaleWorkout } from '../content/daily.js';
+import { DRILLS } from '../lib/drills.js';
+import { today } from '../lib/store.js';
 
 export function render(root) {
   root.appendChild(h('h1', 'Practice'));
   root.appendChild(h('a.btn.primary.lg.block', { href: '#/session' }, '▶ Guided session'));
+
+  // A different scale, key, box and pattern every day, opened in the Scale Explorer.
+  const swEx = scaleWorkout(seeded('scales:' + today()), unlockedUnits());
+  const sw = swEx.drill;
+  root.appendChild(
+    h('a.list-item', { href: `#/tool/scales?key=${encodeURIComponent(sw.key)}&scale=${sw.scale}&pos=${sw.pos}&drill=${sw.type}`, style: { marginTop: '10px' } },
+      h('span.ico', '🎲'),
+      h('div.grow', h('b', "Today's scale workout"), h('div.meta', `${DRILLS[sw.type].title} in ${swEx.style.replace(/^\S+ /, '')}, then improvise with it`)),
+      h('span.go', '›'),
+    ),
+  );
 
   root.appendChild(h('div.section-title', 'Tools'));
   const tools = [

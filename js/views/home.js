@@ -1,6 +1,6 @@
 import { h, progressBar, HAND_ICON } from '../lib/ui.js';
 import * as store from '../lib/store.js';
-import { buildSession, SESSION_LENGTHS, nextLessons, dailyChallenge } from '../lib/session.js';
+import { buildSession, SESSION_LENGTHS, nextLessons, dailyChallenge, reshuffleSession } from '../lib/session.js';
 import { UNITS } from '../content/lessons.js';
 import { active } from '../lib/active.js';
 
@@ -52,7 +52,8 @@ export function render(root) {
   root.appendChild(
     h('div.card.hero',
       h('h2', active.session ? 'Session in progress' : "Today's session"),
-      active.session ? h('p.muted', 'Pick up where you left off.') : h('div', h('p.muted', { style: { marginBottom: '4px' } }, 'How long have you got? It is built to balance both hands.'), durRow, preview),
+      active.session ? h('p.muted', 'Pick up where you left off.') : h('div', h('p.muted', { style: { marginBottom: '4px' } }, 'How long have you got? It is built to balance both hands, and changes every day.'), durRow, preview,
+        h('div.row.end', { style: { margin: '-2px 0 8px' } }, h('button.btn.ghost.sm', { type: 'button', onclick: () => { reshuffleSession(); drawPreview(); } }, '🔀 Shuffle'))),
       startBtn,
     ),
   );
