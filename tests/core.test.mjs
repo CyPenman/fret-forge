@@ -171,7 +171,7 @@ test('every scale drill in every key and position is valid tab', () => {
             const ex = drills.makeDrill({ key, scale, sys, pos, type });
             const p = parseTab(ex.tab, ex.grid);
             const fs = p.steps.filter((s) => s.notes).flatMap((s) => s.notes.map((n) => n.f));
-            assert.ok(fs.length >= 4 && Math.min(...fs) >= 0 && Math.max(...fs) <= 20, ex.id);
+            assert.ok(fs.length >= 4 && Math.min(...fs) >= 0 && Math.max(...fs) <= theory.getTopFret(), ex.id);
           }
         }
       }
@@ -184,4 +184,140 @@ test('generated warm-ups parse and vary', () => {
   const titles = new Set();
   for (let d = 0; d < 10; d++) titles.add(daily.scaleWorkout(seeded('t' + d), { u4: true, u5: true, u7: true }).title);
   assert.ok(titles.size >= 7);
+});
+
+// ---------- scale positions: order up the neck, published shapes, completeness ----------
+// References: guitar.com "Essential Blues Guitar Lessons Pt 14" (A minor pentatonic box 4 starts at the
+// 12th fret, box 5 runs to the 17th where box 1 repeats); guitarscale.org shape diagrams for A minor
+// pentatonic, blues, natural minor, major and harmonic minor; Guitar World "Get to know a staple of
+// gypsy jazz: the A harmonic minor scale" (5th- and 7th-position fingerings).
+const strings = (notes) => [6, 5, 4, 3, 2, 1].map((s) => frets(notes, s));
+const withFrets = (n, fn) => {
+  const was = theory.getTopFret();
+  theory.setTopFret(n);
+  try {
+    fn();
+  } finally {
+    theory.setTopFret(was);
+  }
+};
+
+test('A minor pentatonic boxes climb the neck in order: 5, 7, 9, 12, 14', () => {
+  const want = [
+    [[5, 8], [5, 7], [5, 7], [5, 7], [5, 8], [5, 8]],
+    [[8, 10], [7, 10], [7, 10], [7, 9], [8, 10], [8, 10]],
+    [[10, 12], [10, 12], [10, 12], [9, 12], [10, 13], [10, 12]],
+    [[12, 15], [12, 15], [12, 14], [12, 14], [13, 15], [12, 15]],
+    [[15, 17], [15, 17], [14, 17], [14, 17], [15, 17], [15, 17]],
+  ];
+  for (let b = 0; b < 5; b++) assert.deepEqual(strings(theory.boxPosition('A', 'minorPent', b)), want[b], `box ${b + 1}`);
+});
+
+test('neighbouring pentatonic boxes share an edge: top of box N = bottom of box N+1 on every string', () => {
+  for (const scale of ['minorPent', 'majorPent']) {
+    for (const key of theory.KEYS) {
+      for (let b = 0; b < 4; b++) {
+        const a = theory.boxPosition(key, scale, b);
+        const c = theory.boxPosition(key, scale, b + 1);
+        const shift = c.some((x) => x.lowered) && !a.some((x) => x.lowered) ? 12 : 0;
+        for (let s = 1; s <= 6; s++) assert.equal(Math.max(...frets(a, s)), Math.min(...frets(c, s)) + shift, `${key} ${scale} box ${b + 1}→${b + 2}, string ${s}`);
+      }
+      // box 5's top edge is box 1's bottom edge an octave up
+      const five = theory.boxPosition(key, scale, 4);
+      const one = theory.boxPosition(key, scale, 0);
+      const up = five.some((x) => x.lowered) ? 0 : 12;
+      for (let s = 1; s <= 6; s++) assert.equal(Math.max(...frets(five, s)), Math.min(...frets(one, s)) + up, `${key} ${scale} box 5→1, string ${s}`);
+    }
+  }
+});
+
+test('positions go up the neck in order in every key; only ones past the top fret drop an octave', () => {
+  for (const top of [21, 22, 24]) {
+    withFrets(top, () => {
+      for (const key of theory.KEYS) {
+        for (const scale of Object.keys(theory.SCALES)) {
+          const systems = [['box', 5, (p) => theory.boxPosition(key, scale, p)]];
+          if (!theory.isPentatonic(scale) && scale !== 'blues') systems.push(['3nps', theory.SCALES[scale].steps.length, (p) => theory.npsPosition(key, scale, p)]);
+          for (const [sys, n, at] of systems) {
+            const lo = [];
+            for (let p = 0; p < n; p++) {
+              const notes = at(p);
+              const [a, b] = theory.positionRange(notes);
+              assert.ok(a >= 0 && b <= top, `${key} ${scale} ${sys} ${p + 1} on the neck (${a}–${b}, ${top} frets)`);
+              const lowered = notes.some((x) => x.lowered);
+              if (lowered) assert.ok(theory.positionRange(notes)[1] + 12 > top, `${key} ${scale} ${sys} ${p + 1} lowered only when needed`);
+              lo.push(lowered ? a + 12 : a);
+            }
+            for (let p = 1; p < n; p++) assert.ok(lo[p] > lo[p - 1], `${key} ${scale} ${sys}: ${p + 1} is above ${p}`);
+          }
+        }
+      }
+    });
+  }
+  withFrets(24, () => {
+    for (const key of theory.KEYS) for (const scale of Object.keys(theory.SCALES)) for (let b = 0; b < 5; b++) assert.ok(!theory.boxPosition(key, scale, b).some((x) => x.lowered), `${key} ${scale} box ${b + 1} fits a 24-fret neck`);
+  });
+});
+
+test('every position has each scale note exactly once, in string order, with no big stretches', () => {
+  for (const key of theory.KEYS) {
+    for (const scale of Object.keys(theory.SCALES)) {
+      const pcs = theory.scalePcs(key, scale);
+      const shapes = [0, 1, 2, 3, 4].map((b) => ['box', theory.boxPosition(key, scale, b)]);
+      if (!theory.isPentatonic(scale) && scale !== 'blues') theory.SCALES[scale].steps.forEach((_, p) => shapes.push(['3nps', theory.npsPosition(key, scale, p)]));
+      for (const [sys, notes] of shapes) {
+        const id = `${key} ${scale} ${sys} ${notes[0].midi}`;
+        const midis = notes.map((x) => x.midi);
+        assert.equal(new Set(midis).size, midis.length, `${id}: no pitch twice`);
+        for (let m = Math.min(...midis); m <= Math.max(...midis); m++) if (pcs.includes(m % 12)) assert.ok(midis.includes(m), `${id}: no scale note skipped`);
+        for (const x of notes) assert.ok(pcs.includes(x.midi % 12), `${id}: only scale notes`);
+        for (let s = 6; s >= 2; s--) {
+          const a = frets(notes, s).length && Math.max(...notes.filter((x) => x.s === s).map((x) => x.midi));
+          const b = Math.min(...notes.filter((x) => x.s === s - 1).map((x) => x.midi));
+          assert.ok(a < b, `${id}: string ${s} stays below string ${s - 1}`);
+        }
+        const [lo, hi] = theory.positionRange(notes);
+        assert.ok(hi - lo <= (sys === 'box' ? 4 : 6), `${id}: spans ${lo}–${hi}`);
+        for (let s = 1; s <= 6; s++) assert.ok(frets(notes, s).length <= (sys === 'box' ? 4 : 3), `${id}: string ${s}`);
+      }
+    }
+  }
+});
+
+test('blues and natural minor boxes match the published shapes (guitarscale.org)', () => {
+  const blues = [
+    [[5, 8], [5, 6, 7], [5, 7], [5, 7, 8], [5, 8], [5, 8]],
+    [[8, 10, 11], [7, 10], [7, 10], [7, 8, 9], [8, 10], [8, 10, 11]], // ♭5 on the low E 11th fret, not the A string 6th
+    [[10, 11, 12], [10, 12], [10, 12, 13], [9, 12], [10, 13], [10, 11, 12]],
+    [[12, 15], [12, 15], [12, 13, 14], [12, 14], [13, 15, 16], [12, 15]],
+    [[15, 17], [15, 17, 18], [14, 17], [14, 17], [15, 16, 17], [15, 17]], // ♭5 on the A string 18th fret, not the D string 13th
+  ];
+  const minor = [
+    [[5, 7, 8], [5, 7, 8], [5, 7], [4, 5, 7], [5, 6, 8], [5, 7, 8]],
+    [[7, 8, 10], [7, 8, 10], [7, 9, 10], [7, 9, 10], [8, 10], [7, 8, 10]],
+    [[10, 12, 13], [10, 12], [9, 10, 12], [9, 10, 12], [10, 12, 13], [10, 12, 13]],
+    [[12, 13, 15], [12, 14, 15], [12, 14, 15], [12, 14], [12, 13, 15], [12, 13, 15]],
+    [[15, 17], [14, 15, 17], [14, 15, 17], [14, 16, 17], [15, 17, 18], [15, 17]], // ♭6 on the B string, not the high e
+  ];
+  for (let b = 0; b < 5; b++) {
+    assert.deepEqual(strings(theory.boxPosition('A', 'blues', b)), blues[b], `blues box ${b + 1}`);
+    assert.deepEqual(strings(theory.boxPosition('A', 'minor', b)), minor[b], `minor box ${b + 1}`);
+  }
+});
+
+test('A harmonic minor uses the 5th- and 7th-position fingerings from Guitar World', () => {
+  const one = theory.boxPosition('A', 'harmonicMinor', 0);
+  assert.deepEqual(frets(one, 1).slice(0, 2), [4, 5]); // G♯ on the high e, 4th fret, index finger shifts up to A
+  assert.deepEqual(frets(one, 3), [4, 5, 7]);
+  const two = theory.boxPosition('A', 'harmonicMinor', 1);
+  assert.deepEqual(frets(two, 4), [6, 7, 9, 10]); // four notes on the D string, starting with G♯ at the 6th fret
+  const four = theory.boxPosition('A', 'harmonicMinor', 3);
+  assert.ok(!frets(four, 1).includes(16), 'the high G♯ at the 16th fret is outside the 12th-position shape');
+});
+
+test('the improv step slides into a neighbouring box that is actually on the neck', () => {
+  assert.match(drills.neighbourMove('A', 'minorPent', 'box', 0), /slide up.*box 2/);
+  assert.match(drills.neighbourMove('A', 'minorPent', 'box', 4), /slide up.*box 1.*12 frets above/);
+  withFrets(22, () => assert.match(drills.neighbourMove('Eb', 'minorPent', 'box', 3), /slide down.*box 3/)); // box 5 would pass fret 22
+  withFrets(24, () => assert.match(drills.neighbourMove('Eb', 'minorPent', 'box', 3), /slide up.*box 5/));
 });

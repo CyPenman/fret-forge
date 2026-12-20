@@ -3,7 +3,7 @@
 // plays in the exercise card (animated tab, click, tempo ramp, tempo log).
 //
 // Spec: { key, scale, sys: 'box' | '3nps' | 'neck', pos, type }
-import { SCALES, scalePosition, boxPosition, chordTones, isPentatonic, prettyNote, openMidi, INTERVAL_SHORT, pc } from './theory.js';
+import { SCALES, boxPosition, npsPosition, positionRange, getTopFret, chordTones, isPentatonic, prettyNote, openMidi, INTERVAL_SHORT, pc } from './theory.js';
 
 export const DRILLS = {
   rootToRoot: {
@@ -51,10 +51,33 @@ export const DRILLS = {
 };
 export const DRILL_ORDER = ['rootToRoot', 'threes', 'thirds', 'chordTones', 'land', 'fours', 'oneString'];
 
-/** The notes of a shape, low to high. */
+/** Pentatonics and the blues scale only come as boxes; 7-note scales also have 3-notes-per-string shapes. */
+const usesBoxes = (scale, sys) => sys !== '3nps' || isPentatonic(scale) || scale === 'blues';
+
+/** The notes of a shape, placed in order up the neck from position 1 (see theory.boxPosition). */
 export function shapeNotes(key, scale, sys, pos) {
-  if (sys !== '3nps' || isPentatonic(scale) || scale === 'blues') return boxPosition(key, scale, pos);
-  return scalePosition(key, scale, pos, 3);
+  return usesBoxes(scale, sys) ? boxPosition(key, scale, pos) : npsPosition(key, scale, pos);
+}
+
+/** "box 3" or "position 3". */
+export const positionName = (scale, sys, pos) => `${usesBoxes(scale, sys) ? 'box' : 'position'} ${pos + 1}`;
+
+/**
+ * How to move from a position into its neighbour along a string, as markdown. The next position sits
+ * just above this one (after the last comes the first again, 12 frets up); if that runs past the
+ * guitar's top fret, the previous position, just below, is used instead.
+ */
+export function neighbourMove(key, scale, sys, pos) {
+  const n = positionCount(scale, sys);
+  const name = (p) => `**${positionName(scale, sys, p)}**`;
+  const lo = positionRange(shapeNotes(key, scale, sys, pos))[0];
+  const next = (pos + 1) % n;
+  const [nlo, nhi] = positionRange(shapeNotes(key, scale, sys, next));
+  const up = nlo < lo ? 12 : 0;
+  if (nhi + up <= getTopFret()) return `**slide up** along one string into ${name(next)}${up ? ' (12 frets above where it is drawn)' : ''}`;
+  const prev = (pos - 1 + n) % n;
+  const down = positionRange(shapeNotes(key, scale, sys, prev))[0] > lo ? 12 : 0;
+  return `**slide down** along one string into ${name(prev)}${down ? ' (12 frets below where it is drawn)' : ''}`;
 }
 
 const tok = (n, mod = '') => `${n.s}:${n.f}${mod}`;
@@ -129,8 +152,7 @@ function patternTokens(type, notes, key, scale) {
 }
 
 function sysLabel(scale, sys, pos) {
-  if (sys === '3nps' && !isPentatonic(scale) && scale !== 'blues') return `3-notes-per-string position ${pos + 1}`;
-  return `box ${pos + 1}`;
+  return usesBoxes(scale, sys) ? `box ${pos + 1}` : `3-notes-per-string position ${pos + 1}`;
 }
 
 /** Build a playable exercise for a drill spec. */
@@ -167,7 +189,6 @@ export function makeDrill(spec) {
 
 /** How many positions a scale has in a shape system. */
 export function positionCount(scale, sys) {
-  if (sys === '3nps' && !isPentatonic(scale) && scale !== 'blues') return SCALES[scale].steps.length;
-  return 5;
+  return usesBoxes(scale, sys) ? 5 : SCALES[scale].steps.length;
 }
 

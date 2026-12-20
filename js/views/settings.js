@@ -18,6 +18,7 @@ export function render(root) {
     h('div.card',
       h('label.field', h('span', 'Your name'), name),
       h('label.field', h('span', 'Default tuning (tuner)'), select(Object.entries(TUNINGS).map(([k, v]) => [k, v.name]), s.tuning, (v) => store.setSetting('tuning', v))),
+      h('label.field', h('span', 'Frets on your guitar'), seg([[21, '21'], [22, '22'], [24, '24']], s.frets || 22, (v) => store.setSetting('frets', v), 'full'), h('small.muted', 'Scale shapes climb the neck in order up to this fret. A shape that would go higher is shown 12 frets lower.')),
       h('label.field', h('span', 'Guitar sound for examples'), seg([['drive', '🔥 Overdrive'], ['clean', '✨ Clean']], s.tone, (v) => { store.setSetting('tone', v); setTone(v); pluck(40, { dur: 0.8 }); pluck(47, { dur: 0.8 }); pluck(52, { dur: 0.8 }); }, 'full')),
     ),
   );

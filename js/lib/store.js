@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = {
   name: '',
   lefty: false,
   tuning: 'std',
+  frets: 22,
   tone: 'drive',
   gamification: true,
   unlockAll: false,

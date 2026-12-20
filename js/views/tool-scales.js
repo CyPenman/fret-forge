@@ -1,7 +1,7 @@
 import { h, select, seg, md, mdEl, term } from '../lib/ui.js';
 import * as store from '../lib/store.js';
-import { KEYS, SCALES, scalePosition, notesInWindow, scalePcs, INTERVAL_SHORT, INTERVAL_NAMES, noteName, useFlats, pc, positionRange, prettyNote, spellNote, boxPosition, isPentatonic, skeletonOf, chordTones } from '../lib/theory.js';
-import { makeDrill, DRILLS, DRILL_ORDER, positionCount } from '../lib/drills.js';
+import { KEYS, SCALES, notesInWindow, scalePcs, INTERVAL_SHORT, INTERVAL_NAMES, noteName, useFlats, pc, positionRange, prettyNote, spellNote, isPentatonic, skeletonOf, chordTones, getTopFret } from '../lib/theory.js';
+import { makeDrill, DRILLS, DRILL_ORDER, positionCount, shapeNotes, neighbourMove } from '../lib/drills.js';
 import { improvSteps } from '../content/improv.js';
 import { fretboard } from '../lib/fretboard.js';
 import { pluck, getCtx } from '../lib/audio.js';
@@ -68,11 +68,22 @@ export function render(root, { query }) {
   function positionsCount() {
     return positionCount(scaleId, useBox() ? 'box' : '3nps');
   }
+  const shapeSys = () => (useBox() ? 'box' : '3nps');
+  const shapeAt = (p) => shapeNotes(key, scaleId, shapeSys(), p);
+  /** The whole-neck view runs to fret 17 (one full cycle in most keys) or to the highest position. */
+  function neckTo() {
+    let hi = 17;
+    for (let p = 0; p < positionsCount(); p++) hi = Math.max(hi, positionRange(shapeAt(p))[1]);
+    return Math.min(hi, getTopFret());
+  }
   function currentNotes() {
-    if (pos < 0) return { notes: notesInWindow(scalePcs(key, scaleId), key, 0, 17), from: 0, to: 17 };
-    const notes = useBox() ? boxPosition(key, scaleId, pos) : scalePosition(key, scaleId, pos, 3, undefined, 0);
+    if (pos < 0) {
+      const to = neckTo();
+      return { notes: notesInWindow(scalePcs(key, scaleId), key, 0, to), from: 0, to };
+    }
+    const notes = shapeAt(pos);
     const [a, b] = positionRange(notes);
-    return { notes, from: Math.max(0, a - 1), to: b + 1 };
+    return { notes, from: Math.max(0, a - 1), to: Math.min(b + 1, getTopFret()) };
   }
   const posName = (p = pos) => (useBox() ? `box ${p + 1}` : `position ${p + 1}`);
   const name = () => `${prettyNote(key)} ${SCALES[scaleId].name}`;
@@ -126,10 +137,22 @@ export function render(root, { query }) {
     for (let i = 0; i < n; i++) opts.push([i, i === 0 ? (useBox() ? 'Box 1' : 'Pos 1') : String(i + 1)]);
     const skelName = SCALES[skeletonOf(scaleId)].name.toLowerCase();
     let cap;
-    if (pos < 0) cap = `Every ${name()} note from the nut to fret 17. Tap a number to split it into hand-sized [[position|positions]] — that is how you actually play it.`;
-    else if (!useBox()) cap = `Position ${pos + 1}: the scale from its ${ordinal(pos + 1)} note on the low E string, [[three-nps|three notes per string]]. Great for fast runs; for improvising, the **Boxes** usually feel easier.`;
-    else if (!sevenNoteOrBlues()) cap = `Box ${pos + 1} of 5. The boxes link up: the top notes of one box are the bottom notes of the next.`;
-    else cap = `Box ${pos + 1}: the ${skelName} [[box]] you may already know, **plus** the extra notes of ${SCALES[scaleId].name}. Learn the box first, then add the extra notes.`;
+    if (pos < 0) cap = `Every ${name()} note from the nut to fret ${neckTo()}. Tap a number to split it into hand-sized [[position|positions]] — that is how you actually play it.`;
+    else {
+      const [a, b] = positionRange(notes);
+      const P = useBox() ? 'Box' : 'Position';
+      const p = P.toLowerCase();
+      if (!useBox()) cap = `Position ${pos + 1} (frets ${a}–${b}): the scale from its ${ordinal(pos + 1)} note on the low E string, [[three-nps|three notes per string]]. Great for fast runs; for improvising, the **Boxes** usually feel easier.`;
+      else if (!sevenNoteOrBlues()) cap = `Box ${pos + 1} of 5 (frets ${a}–${b}). The boxes go up the neck in order and link up: the higher note on each string of one box is the lower note of the next.`;
+      else cap = `Box ${pos + 1} (frets ${a}–${b}): the ${skelName} [[box]] you may already know, **plus** the extra notes of ${SCALES[scaleId].name}. Learn the box first, then add the extra notes.`;
+      const lowered = notes.some((x) => x.lowered);
+      if (pos === positionsCount() - 1 && !lowered) {
+        const again = shapeAt(0).find((x) => x.s === 6 && x.interval === 0).f + 12;
+        cap += again <= getTopFret() ? ` After ${p} ${pos + 1}, ${p} 1 starts again an octave up, with its root at fret ${again} on the low E string.` : ` After ${p} ${pos + 1}, ${p} 1 would start again 12 frets higher, past the top of the neck in this key.`;
+      }
+      if (lowered) cap += ` **In ${prettyNote(key)} this ${p} would run past fret ${getTopFret()}** (the last fret set in Settings), so it is shown 12 frets lower, just below ${p} 1. Same shape, same notes, one octave down.`;
+      else if (pos === 0 && notes.some((x) => x.s === 6 && x.interval === 0 && x.f >= 12)) cap += ` In ${prettyNote(key)}, ${p} 1 can't fit at the nut (part of the shape sits one fret below the root), so it starts with the root at the 12th fret.`;
+    }
     posSeg.append(
       h('div.row.between', h('span.stat-label', 'Position'), seg(opts, pos, (v) => { pos = v; draw(); })),
       h('div.caption', { style: { textAlign: 'left' }, html: md(cap) }),
@@ -150,7 +173,7 @@ export function render(root, { query }) {
     const spec = { key, scale: scaleId, sys: useBox() ? 'box' : '3nps', pos: p, type: drillType };
     const ex = makeDrill(spec);
     const ctLabels = chordTones(scaleId).map((s) => ivLabel(scaleId, s)).join(', ');
-    const nextPos = (p + 1) % positionsCount();
+
     practice.appendChild(
       h('div.card.sg-section',
         h('div.stat-label', '🎯 Practise this shape'),
@@ -162,7 +185,7 @@ export function render(root, { query }) {
     drillCard = exerciseCard(ex, { titleLink: false });
     practice.appendChild(drillCard.el);
 
-    const steps = improvSteps(scaleId, { chordTones: ctLabels, position: posName(p), next: posName(nextPos) });
+    const steps = improvSteps(scaleId, { chordTones: ctLabels, position: posName(p), move: neighbourMove(key, scaleId, shapeSys(), p) });
     const g = SCALE_GUIDE[scaleId];
     practice.appendChild(
       h('div.card.sg-section',

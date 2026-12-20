@@ -2,6 +2,7 @@ import { h, clear, fmtTime, fmtMinutes, handChip, celebrate, toast, keepAwake, p
 import * as store from '../lib/store.js';
 import { buildSession } from '../lib/session.js';
 import { improvSteps } from '../content/improv.js';
+import { neighbourMove } from '../lib/drills.js';
 import { chordTones, INTERVAL_SHORT, SCALES, prettyNote } from '../lib/theory.js';
 import { active, setActiveSession, blockElapsed, blockRemaining } from '../lib/active.js';
 import { exerciseCard } from './components.js';
@@ -149,7 +150,7 @@ export function render(root) {
       const d = b.ex && b.ex.drill;
       if (d && b.improv) {
         // one improvising rule per day, using the same key and box as the drill
-        const steps = improvSteps(d.scale, { chordTones: chordTones(d.scale).map((x) => INTERVAL_SHORT[x]).join(', '), position: `box ${d.pos + 1}`, next: `box ${((d.pos + 1) % 5) + 1}` });
+        const steps = improvSteps(d.scale, { chordTones: chordTones(d.scale).map((x) => INTERVAL_SHORT[x]).join(', '), position: `box ${d.pos + 1}`, move: neighbourMove(d.key, d.scale, d.sys || 'box', d.pos) });
         const st = steps[Math.floor(Date.now() / 86400000) % steps.length];
         content.appendChild(
           h('div.card',

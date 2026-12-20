@@ -30,6 +30,7 @@ export function render(root) {
       h('label.field', h('span', 'Name'), name),
       h('label.field', h('span', 'Usual session length'), seg([[10, '10m'], [15, '15m'], [20, '20m'], [30, '30m'], [45, '45m'], [60, '60m']], mins, (v) => (mins = v), 'full')),
       h('label.field', h('span', 'Tuning you use most'), select(Object.entries(TUNINGS).map(([k, v]) => [k, v.name]), s.tuning, (v) => store.setSetting('tuning', v))),
+      h('label.field', h('span', 'Frets on your guitar'), seg([[21, '21'], [22, '22'], [24, '24']], s.frets || 22, (v) => store.setSetting('frets', v), 'full')),
       h('p.muted', { style: { fontSize: '0.85rem' } }, 'Tip: in Chrome, tap ⋮ → "Add to Home screen" (or "Install app") so Fret Forge opens full-screen and works offline.'),
       h('button.btn.primary.lg.block', {
         type: 'button',

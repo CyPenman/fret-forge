@@ -217,16 +217,74 @@ export function skeletonOf(scaleId) {
 
 export const isPentatonic = (scaleId) => scaleId === 'minorPent' || scaleId === 'majorPent';
 
+// ---------- Where the positions sit on the neck ----------
+// The positions of a scale are numbered from the one whose lowest note is the root on the low E string
+// (box 1), and each next position starts on the next scale note, so they climb the neck in order:
+// in A minor pentatonic, box 1 = frets 5–8, box 2 = 7–10, box 3 = 9–13, box 4 = 12–15, box 5 = 14–17,
+// then box 1 repeats 12 frets up at the 17th fret. Neighbouring boxes share notes: the higher note on
+// each string of box N is the lower note on that string of box N+1.
+
+/** Frets on the player's guitar (21, 22 or 24; set from Settings). Shapes are never drawn above it. */
+let topFret = 22;
+export function setTopFret(n) {
+  topFret = [21, 22, 24].includes(+n) ? +n : 22;
+}
+export const getTopFret = () => topFret;
+
 /**
- * A playable position of any scale built around pentatonic box `box` (0–4). Pentatonic notes keep
- * their box fingering; every other scale note goes on whichever neighbouring string keeps it inside
- * the box's fret window. Each note is flagged `skel` (part of the pentatonic box) or not (an added note).
+ * Place position `pos` of a shape family on the neck. `build(minFret)` returns the shape whose first
+ * note on the low E string is the lowest one at or above `minFret`; `home` is the fret of the root on
+ * the low E string in position 1. Every later position goes above position 1, in order. A position
+ * that would run past the guitar's top fret is shown 12 frets lower instead (the same shape an octave
+ * down, which sits just below position 1), as players do in keys that sit high on the neck. Its notes
+ * are flagged `lowered`.
+ */
+function placeOnNeck(build, pos, home) {
+  const up = build(home);
+  if (pos === 0 || positionRange(up)[1] <= topFret) return up;
+  const down = build(home - 12);
+  if (positionRange(down)[0] < 0 || positionRange(down)[1] >= positionRange(up)[0]) return up;
+  return down.map((n) => ({ ...n, lowered: true }));
+}
+
+/**
+ * Three-notes-per-string position `pos` (0–6) of a 7-note scale. Position 1 starts on the root on the
+ * low E string; each next one starts on the next scale note, so they climb the neck in order.
+ */
+export function npsPosition(root, scaleId, pos = 0, tuning = TUNINGS.std.midi, minFret = 0) {
+  const r = typeof root === 'number' ? root : pc(root);
+  const home = scalePosition(r, scaleId, 0, 3, tuning, minFret)[0].f;
+  return placeOnNeck((m) => scalePosition(r, scaleId, pos, 3, tuning, m), pos, home);
+}
+
+/**
+ * Box `box` (0–4) of any scale, built around the pentatonic box of the same number and placed in
+ * order up the neck from box 1 (see placeOnNeck). Pentatonic notes keep their box fingering; each
+ * extra note goes on one of the two strings it can sit between (see addExtras). Each note is flagged
+ * `skel` (part of the pentatonic box) or not (an added note).
  */
 export function boxPosition(root, scaleId, box = 0, tuning = TUNINGS.std.midi, minFret = 0) {
   const r = typeof root === 'number' ? root : pc(root);
   const skelId = isPentatonic(scaleId) ? scaleId : skeletonOf(scaleId);
-  const skel = scalePosition(r, skelId, box, 2, tuning, minFret);
-  if (skelId === scaleId) return skel.map((n) => ({ ...n, skel: true }));
+  const build = (m) => {
+    const skel = scalePosition(r, skelId, box, 2, tuning, m);
+    return skelId === scaleId ? skel.map((n) => ({ ...n, skel: true })) : addExtras(r, scaleId, skel, tuning);
+  };
+  // box 1 of the pentatonic decides where the family starts, so every scale's boxes line up with it
+  const home = scalePosition(r, skelId, 0, 2, tuning, minFret)[0].f;
+  return placeOnNeck(build, box, home);
+}
+
+/**
+ * Add the notes a scale has beyond its pentatonic box. An extra note that falls between the two box
+ * notes on a string goes on that string. One that falls between two strings could go at the top of the
+ * lower string or the bottom of the higher one. The choice is made for the whole box at once (see
+ * `cost`), which reproduces the published charts: guitarscale.org's pentatonic, blues and natural minor
+ * shapes note for note, and Guitar World's A harmonic minor fingerings. Notes below the box on the low E
+ * string are kept when they are inside the box's frets; a note at most one fret above the box on the
+ * high e is optional, kept when the rules below prefer it (usually to match the low E string).
+ */
+function addExtras(r, scaleId, skel, tuning) {
   const [lo, hi] = positionRange(skel);
   const pcs = scalePcs(r, scaleId);
   const first = {};
@@ -236,47 +294,79 @@ export function boxPosition(root, scaleId, box = 0, tuning = TUNINGS.std.midi, m
     last[n.s] = n.midi;
   }
   const skelMidi = new Map(skel.map((n) => [n.midi, n]));
-  const dist = (f) => (f < 0 ? Infinity : f < lo ? lo - f : f > hi ? f - hi : 0);
-  const out = [];
-  const movedGap = {};
-  const lowStart = first[6] - 4;
-  const highEnd = last[1] + 4;
-  for (let p = lowStart; p <= highEnd; p++) {
+  const mk = (s, p) => ({ s, f: p - openMidi(s, tuning), interval: (((p - r) % 12) + 12) % 12, midi: p, skel: false });
+  const fixed = [];
+  const edge = []; // extra notes just above the box on the high e: kept only if the box is better with them
+  const gaps = {}; // string → extra pitches between its top box note and the next string's bottom one
+  for (let p = first[6] - 4; p <= last[1] + 4; p++) {
     const pcp = ((p % 12) + 12) % 12;
     if (!pcs.includes(pcp)) continue; // e.g. harmonic minor has no ♭7: that box note only marks the string boundary
     if (skelMidi.has(p)) {
-      out.push({ ...skelMidi.get(p), skel: true });
+      fixed.push({ ...skelMidi.get(p), skel: true });
       continue;
     }
-    const mk = (s) => ({ s, f: p - openMidi(s, tuning), interval: (pcp - r + 12) % 12, midi: p, skel: false });
     if (p < first[6]) {
-      const n = mk(6);
-      if (n.f >= lo) out.push(n);
+      const n = mk(6, p);
+      if (n.f >= lo) fixed.push(n);
       continue;
     }
     if (p > last[1]) {
-      const n = mk(1);
-      if (n.f <= hi + 1) out.push(n);
+      const n = mk(1, p);
+      if (n.f <= hi + 1) edge.push(n);
       continue;
     }
-    let owner = 1;
-    for (let s = 6; s >= 2; s--) {
-      if (p >= first[s] && p < first[s - 1]) {
-        owner = s;
-        break;
+    const s = [6, 5, 4, 3, 2, 1].find((x) => p >= first[x] && (x === 1 || p < first[x - 1]));
+    if (s === 1 || p < last[s]) fixed.push(mk(s, p));
+    else (gaps[s] = gaps[s] || []).push(p);
+  }
+  // every way to split each gap: its lowest k notes stay on the lower string, the rest move up a string
+  let options = [[]];
+  for (const [sStr, ps] of Object.entries(gaps)) {
+    const s = +sStr;
+    const next = [];
+    for (const opt of options) {
+      for (let k = 0; k <= ps.length; k++) {
+        const placed = ps.map((p, i) => mk(i < k ? s : s - 1, p));
+        if (placed.every((n) => n.f >= 0)) next.push([...opt, ...placed]);
       }
     }
-    if (owner === 1) {
-      out.push(mk(1));
-      continue;
-    }
-    const own = mk(owner);
-    const alt = mk(owner - 1);
-    const goHigher = movedGap[owner] || dist(alt.f) <= dist(own.f);
-    if (goHigher) movedGap[owner] = true;
-    out.push(goHigher ? alt : own);
+    options = next;
   }
-  return out.sort((a, b) => b.s - a.s || a.midi - b.midi);
+  // the notes above the box on the high e are optional, lowest first
+  options = options.flatMap((opt) => edge.map((_, k) => [...opt, ...edge.slice(0, k)]).concat([[...opt, ...edge]]));
+  const cost = (notes) => {
+    const fs = notes.map((n) => n.f);
+    const per = [1, 2, 3, 4, 5, 6].map((s) => notes.filter((n) => n.s === s).map((n) => n.f));
+    const spans = per.map((x) => (x.length ? Math.max(...x) - Math.min(...x) : 0));
+    const e6 = new Set(per[5]);
+    const e1 = new Set(per[0]);
+    const mismatch = [...e6].filter((f) => !e1.has(f)).length + [...e1].filter((f) => !e6.has(f)).length;
+    const C = {
+      span: Math.max(...fs) - Math.min(...fs), // 1. the smallest hand stretch for the whole box
+      str: Math.max(...spans), // 2. no single string stretched wider than it needs to be
+      low: Math.min(...fs), // 3. stretch back with the index finger rather than up with the pinky
+      mismatch, // 4. the low E and high e strings hold the same notes, as in every standard box
+      count: -notes.length, // 5. keep the optional top notes when nothing else is lost
+      crowd: Math.max(...per.map((x) => x.length)), // 6. fewer notes crammed on one string
+      sum: spans.reduce((a, b) => a + b, 0), // 7. the most compact strings overall
+    };
+    return [C.span, C.str, C.low, C.mismatch, C.count, C.crowd, C.sum];
+  };
+  const better = (a, b) => {
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
+    return false;
+  };
+  let best = null;
+  let bestCost = null;
+  for (const opt of options) {
+    const notes = [...fixed, ...opt];
+    const c = cost(notes);
+    if (!best || better(c, bestCost)) {
+      best = notes;
+      bestCost = c;
+    }
+  }
+  return best.sort((a, b) => b.s - a.s || a.midi - b.midi);
 }
 
 /** Chord tones (root, 3rd, 5th) of a scale's home chord, as semitones above the root. */

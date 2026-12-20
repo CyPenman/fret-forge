@@ -200,8 +200,12 @@ This was added after the player said they didn't know what a "root" was. The aim
 The Scale Explorer covers 12 scales in any key, on the whole neck or in hand-sized positions. Dots can show intervals or note names, and tapping a dot plays it. **Highlight → Chord tones** greys out everything except the root, 3rd and 5th: the notes to land on.
 
 **Positions.**
-- **Boxes (default):** every scale has five positions, built on the pentatonic box the player already knows. The natural minor box is the minor pentatonic box plus the 2 and ♭6. The blues box is the minor pentatonic box plus the ♭5. Notes added to the box are coloured, so the 7-note scales and the blues scale read as "the box plus a few notes". Pentatonic notes keep their box fingering. Each added note goes on whichever neighbouring string keeps it inside the box's fret span (`theory.boxPosition`); for example, A natural minor box 1 is 5 7 8 / 5 7 8 / 5 7 / 4 5 7 / 5 6 8 / 5 7 8.
-- **3 per string:** 7-note scales also offer their seven 3-notes-per-string shapes for fast runs.
+- **Boxes (default):** every scale has five positions, built on the pentatonic box the player already knows. The natural minor box is the minor pentatonic box plus the 2 and ♭6. The blues box is the minor pentatonic box plus the ♭5. Notes added to the box are coloured, so the 7-note scales and the blues scale read as "the box plus a few notes". Pentatonic notes keep their box fingering (`theory.boxPosition`).
+- **3 per string:** 7-note scales also offer their seven 3-notes-per-string shapes for fast runs (`theory.npsPosition`).
+- **Order up the neck.** Position 1 is the one with the root as its lowest note on the low E string, placed as low as it fits. Each next position starts on the next scale note, so the positions climb the neck in order and neighbours overlap: on every string, the higher note of box N is the lower note of box N+1, and after the last position the first repeats 12 frets up. In A minor pentatonic the boxes sit at frets 5–8, 7–10, 9–13, 12–15 and 14–17, with box 1 again at the 17th fret ([guitar.com](https://guitar.com/lessons/beginner/essential-blues-guitar-lessons-pt-14-the-minor-pentatonic-scale-shapes-4-5/)). The caption gives each position's frets.
+- **The top of the neck.** Settings → *Frets on your guitar* (21, 22 or 24; default 22) sets the highest fret. A position that would run past it is drawn 12 frets lower (the same shape an octave down, just below position 1) and the caption says so. With 24 frets every box fits in order in every key; a few 3-per-string positions in the highest keys still drop an octave. When box 1 can't fit at the nut (E major pentatonic needs a fret below the root), it sits at the 12th fret and the caption explains why.
+- **Where the extra notes go.** An added note between the two box notes on a string goes on that string. One that falls between two strings could go at the top of the lower string or the bottom of the higher one. The whole box is chosen at once, in this order: the smallest overall stretch; then no single string stretched wider than needed; then stretching back with the index finger rather than up with the pinky; then the low E and high e strings holding the same notes; then fewer notes crowded on one string. A note just above the box on the high e is kept only when that makes the shape more complete without breaking these rules.
+- **Checked against published charts.** The pentatonic, blues and natural minor boxes in A match the guitarscale.org shape diagrams note for note. For example, A natural minor box 1 is 5 7 8 / 5 7 8 / 5 7 / 4 5 7 / 5 6 8 / 5 7 8, and the blues box 2 puts the ♭5 on the low E 11th fret, G 8th and high e 11th. A harmonic minor uses the 5th- and 7th-position fingerings from [Guitar World](https://www.guitarworld.com/lessons/get-to-know-a-staple-of-gypsy-jazz-the-a-harmonic-minor-scale) (G♯ on the high e 4th fret; four notes on the D string from the 6th fret). Published harmonic minor charts don't agree on every note, so the app uses the rule above consistently. Major box 2 keeps the major pentatonic box intact, where some charts move one of its notes.
 
 **🎯 Practise this shape.** Seven drill patterns, generated as playable tab for the chosen key, scale and position (`js/lib/drills.js`). Each pattern has its own reason:
 
@@ -214,7 +218,7 @@ The Scale Explorer covers 12 scales in any key, on the whole neck or in hand-siz
 | Approach & land | Two scale notes leading into a held chord tone, the basic move of a solo |
 | Along one string | How the boxes connect horizontally |
 
-**🎤 Improvise with it.** A 15-minute workout of six one-rule steps: find home (end on the root); a three-note solo (rhythm over notes); question and answer; land on chord tones; the scale's colour notes (per-scale advice in `js/content/improv.js`, e.g. treat the blues ♭5 as a passing note); and sliding into the next box. It includes a root drone and a link to the Jam Room in the same key.
+**🎤 Improvise with it.** A 15-minute workout of six one-rule steps: find home (end on the root); a three-note solo (rhythm over notes); question and answer; land on chord tones; the scale's colour notes (per-scale advice in `js/content/improv.js`, e.g. treat the blues ♭5 as a passing note); and sliding into the next box (or the previous one, when the next would run past the top fret). It includes a root drone and a link to the Jam Room in the same key.
 
 The research behind this: running scales up and down builds familiarity with the notes, while sequences teach the intervals between them ([Premier Guitar](https://www.premierguitar.com/lessons/joe-gores-the-subversive-guitarist-dont-think-scales-think-sequences), [Guitar World](https://www.guitarworld.com/lessons/scale-sequences-15-hot-patterns-will-fire-your-solos)). Improvising well means targeting chord tones and bridging between them ([TrueFire](https://learn.truefire.com/how-to-improvise-on-guitar)). Natural minor positions contain the minor pentatonic boxes plus the 2 and ♭6 ([Applied Guitar Theory](https://appliedguitartheory.com/lessons/natural-minor-scale/)). The blues ♭5 works best as a passing note ([Guitar World](https://www.guitarworld.com/lessons/taking-blues-scale-to-rock-and-metal)).
 
@@ -270,7 +274,7 @@ The exercise player offers:
 |---|---|
 | **Tuner** | Mic tuner with a needle and cents readout. Tap-to-hear reference tones for each string as a fallback. Mic sensitivity slider for an unplugged guitar. 6 tunings: E standard, E♭ standard, Drop D, D standard, Drop C♯, Drop C. |
 | **Metronome / Speed Trainer** | Tap tempo, time signatures, subdivisions including triplets, accent on beat 1, and a ramp that raises the tempo automatically. A "practising" hand picker logs minutes against your hand balance. |
-| **Jam Room** | Synthesised drums and bass in any key. 7 grooves: Rock, Metal (double kick), Gallop, Punk, Half-time breakdown, Blues shuffle, Power ballad. 6 progressions, each explained in Roman numerals: i–♭VI–♭VII, i–♭VII–♭VI–♭VII, i–iv–v, i–♭II, i–♭VI–♭III–♭VII, root drone. A scale map shows which notes to solo with. |
+| **Jam Room** | Synthesised drums and bass in any key. 7 grooves: Rock, Metal (double kick), Gallop, Punk, Half-time breakdown, Blues shuffle, Power ballad. 6 progressions, each explained in Roman numerals: i–♭VI–♭VII, i–♭VII–♭VI–♭VII, i–iv–v, i–♭II, i–♭VI–♭III–♭VII, root drone. A scale map shows which notes to solo with: the whole neck, or boxes 1–5 (the same boxes as the Scale Explorer, in order up the neck). |
 | **Scale Explorer** | See section 5.7. |
 
 ### 5.10 Games
@@ -325,6 +329,7 @@ All of this can be switched off with one setting.
 
 Settings covers:
 - name, default tuning, and guitar sound for the examples (🔥 overdrive or ✨ clean)
+- **frets on your guitar** (21, 22 or 24): scale positions are drawn up to this fret (also asked during onboarding)
 - **left-handed mirroring**
 - streaks/XP/badges on or off
 - unlock everything
@@ -387,7 +392,7 @@ docs/SPEC.md    This document
 
 - Strings are numbered as in tab: **1 = high e … 6 = low E**. Pitches are MIDI numbers; E standard open strings are 40 45 50 55 59 64.
 - **Scales** are stored as semitone formulas, e.g. minor pentatonic = 0 3 5 7 10. Every scale also has interval labels (R, ♭3, 4…).
-- **Positions** (the five "boxes") are worked out from the scale and key, not hand-drawn, so they are correct in every key.
+- **Positions** (the five "boxes" and the 3-notes-per-string shapes) are worked out from the scale and key, not hand-drawn, so they are correct in every key. They are placed in order up the neck from position 1, up to the guitar's top fret (`setTopFret`, from Settings); see 5.7.
 - **Note spelling** (`spellNote`) chooses the letter from the scale degree, so the ♭3 of A is C and the ♭5 of A is E♭. It falls back to a simple name when correct spelling would give an awkward note (B♯, F♭ or double sharps and flats).
 - `compareScales()` finds what a scale adds, removes or changes compared with its parent scale. This drives the "Same as … except …" sentences and the purple signature notes.
 
@@ -477,7 +482,7 @@ The parser also works out **alternate-picking directions** automatically.
 
 ### 9.1 Unit tests
 
-Run with `npm test`, which is `node --test tests/*.test.mjs`. There are 12 tests, all passing:
+Run with `npm test`, which is `node --test tests/*.test.mjs`. There are 24 tests, all passing:
 
 1. Fretboard maths in standard tuning
 2. A minor pentatonic box 1 sits at the 5th fret
@@ -491,6 +496,18 @@ Run with `npm test`, which is `node --test tests/*.test.mjs`. There are 12 tests
 10. Every `[[term]]` link in lessons, glossary and scale guides points at a real glossary entry, with no duplicates
 11. Every scale has a complete guide with a valid parent
 12. Scale comparisons and note spelling (e.g. A's ♭5 is E♭; Phrygian = minor with ♭2)
+13. A natural minor box 1 is the pentatonic box plus the 2 and ♭6
+14. A blues box 1 puts the ♭5 on the A and G strings
+15. Box shapes only contain notes of the scale
+16. Every scale drill in every key and position is valid tab on the neck
+17. Generated warm-ups parse and vary
+18. A minor pentatonic boxes climb the neck in order: frets 5, 7, 9, 12, 14
+19. Neighbouring pentatonic boxes share an edge (top of box N = bottom of box N+1 on every string, and box 5 → box 1 an octave up) in every key
+20. Positions go up the neck in order in every key for 21, 22 and 24 frets; only positions past the top fret drop an octave; with 24 frets no box drops
+21. Every position has each scale note exactly once, in string order, with no big stretches
+22. Blues and natural minor boxes match the published guitarscale.org shapes
+23. A harmonic minor uses Guitar World's 5th- and 7th-position fingerings
+24. The improv step slides into a neighbouring box that is actually on the neck
 
 ### 9.2 Browser tests
 

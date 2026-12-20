@@ -285,7 +285,7 @@ export const TERMS = [
     short: 'Where your hand sits on the neck, named after the fret your index finger covers. 5th position = index on fret 5.',
     body: [
       { t: 'p', text: '**Position** describes which part of the neck you\'re playing in. In **5th position** your index finger covers fret 5, middle 6, ring 7, pinky 8 — "one finger per fret".' },
-      { t: 'p', text: 'In the Scale Explorer, **Pos 1, 2, 3…** split a scale into hand-sized shapes, each starting on the next note of the scale along the low E string. Learn them one at a time; together they cover the whole neck. **Whole neck** shows every note of the scale at once.' },
+      { t: 'p', text: 'In the Scale Explorer, **Pos 1, 2, 3…** split a scale into hand-sized shapes, each starting on the next note of the scale along the low E string. So they go **up the neck in order**: Pos 2 sits just above Pos 1, Pos 3 above that, and after the last one Pos 1 comes round again 12 frets higher. Learn them one at a time; together they cover the whole neck. **Whole neck** shows every note of the scale at once.' },
     ],
     see: ['box', 'three-nps', 'scale'],
   },
@@ -293,7 +293,7 @@ export const TERMS = [
     id: 'box', group: 'notes', term: 'Box (scale shape)', aka: ['shape', 'pattern', 'Box 1'],
     short: 'A scale shape that fits under one hand position, across all six strings.',
     body: [
-      { t: 'p', text: 'Guitarists learn scales as **boxes** (also called shapes or patterns): the notes of a [[scale]] within one [[position]], across all six strings. The minor pentatonic has **five boxes** that link up the neck — the top of one box is the bottom of the next.' },
+      { t: 'p', text: 'Guitarists learn scales as **boxes** (also called shapes or patterns): the notes of a [[scale]] within one [[position]], across all six strings. The minor pentatonic has **five boxes** that climb the neck in order and link up: on every string, the higher note of one box is the lower note of the next. In A they sit at frets 5–8, 7–10, 9–13, 12–15 and 14–17, then Box 1 repeats at the 17th fret.' },
       { t: 'scale', key: 'A', scale: 'minorPent', deg: 0, nps: 2, minFret: 5, label: 'interval', caption: 'Box 1 of A minor pentatonic.' },
       { t: 'tip', text: 'Same box, different key: slide it so the red root dots land on the new root. Three frets higher (8th fret) = C minor pentatonic.' },
     ],

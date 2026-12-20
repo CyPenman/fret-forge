@@ -3,6 +3,7 @@ import { h, clear, toast, celebrate, fmtTime } from './lib/ui.js';
 import * as store from './lib/store.js';
 import { installUnlock, setTone, setClickVolume } from './lib/audio.js';
 import { active, onActive, blockRemaining } from './lib/active.js';
+import { setTopFret } from './lib/theory.js';
 
 const view = document.getElementById('view');
 const nav = document.getElementById('nav');
@@ -147,6 +148,7 @@ setInterval(updateMinibar, 1000);
 function applySettings() {
   const s = store.settings();
   setTone(s.tone);
+  setTopFret(s.frets);
   try {
     setClickVolume(s.clickVolume);
   } catch (e) {
@@ -184,7 +186,11 @@ document.addEventListener('click', (e) => {
 });
 installUnlock();
 applySettings();
-store.on((ev) => ev.type === 'change' && setTone(store.settings().tone));
+store.on((ev) => {
+  if (ev.type !== 'change') return;
+  setTone(store.settings().tone);
+  setTopFret(store.settings().frets);
+});
 renderHeader();
 route();
 

@@ -20,7 +20,7 @@ export const COLOUR = {
 
 /**
  * Step-by-step improvisation workout for a scale (markdown strings).
- * ctx: { scaleName, chordTones (labels), position (e.g. "box 1"), next (e.g. "box 2") }
+ * ctx: { chordTones (labels), position (e.g. "box 1"), move (how to slide into a neighbouring box, from drills.neighbourMove) }
  */
 export function improvSteps(scaleId, ctx) {
   return [
@@ -52,7 +52,7 @@ export function improvSteps(scaleId, ctx) {
     {
       title: 'Break out of the box',
       time: '2 min',
-      text: `Play a lick in ${ctx.position}, then **slide** up the string to the same notes in ${ctx.next} and play it again there. Soon the boxes join up and the whole neck becomes one map.`,
+      text: `Play a lick in ${ctx.position}, then ${ctx.move} and play the same notes again there. Neighbouring boxes share notes, so soon they join up and the whole neck becomes one map.`,
     },
   ];
 }

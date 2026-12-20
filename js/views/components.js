@@ -2,7 +2,7 @@
 import { h, clear, md, mdEl, stepper, handChip, toast, sparkline, term } from '../lib/ui.js';
 import { renderTab, TabPlayer } from '../lib/tab.js';
 import { fretboard } from '../lib/fretboard.js';
-import { scalePosition, notesInWindow, scalePcs, INTERVAL_SHORT, noteName, useFlats, positionRange, SCALES, midiAt, prettyNote } from '../lib/theory.js';
+import { scalePosition, boxPosition, notesInWindow, scalePcs, INTERVAL_SHORT, noteName, useFlats, positionRange, SCALES, midiAt, prettyNote } from '../lib/theory.js';
 import { pluck, strum, getCtx } from '../lib/audio.js';
 import { EX_BY_ID, CAT_LABEL } from '../content/exercises.js';
 import * as store from '../lib/store.js';
@@ -181,7 +181,8 @@ export function scaleDiagram(spec) {
     from = spec.from;
     to = spec.to;
   } else {
-    notes = scalePosition(spec.key, spec.scale, spec.deg || 0, spec.nps, undefined, spec.minFret || 0);
+    // spec.box: a box from the Scale Explorer (blues and 7-note scales = pentatonic box + extra notes)
+    notes = spec.box != null ? boxPosition(spec.key, spec.scale, spec.box, undefined, spec.minFret || 0) : scalePosition(spec.key, spec.scale, spec.deg || 0, spec.nps, undefined, spec.minFret || 0);
     const [a, b] = positionRange(notes);
     from = Math.max(0, a - 1);
     to = Math.max(b + 1, from + 5);

@@ -1,7 +1,7 @@
 import { h, select, stepper, keepAwake, toast, seg, term, md } from '../lib/ui.js';
 import { scaleLegend } from './components.js';
 import * as store from '../lib/store.js';
-import { KEYS, PROGRESSIONS, pc, noteName, useFlats, scalePosition, notesInWindow, scalePcs, INTERVAL_SHORT, positionRange, prettyNote } from '../lib/theory.js';
+import { KEYS, PROGRESSIONS, pc, noteName, useFlats, boxPosition, notesInWindow, scalePcs, INTERVAL_SHORT, positionRange, prettyNote } from '../lib/theory.js';
 import { Sequencer, drums, bass, pluck } from '../lib/audio.js';
 import { fretboard } from '../lib/fretboard.js';
 
@@ -58,7 +58,8 @@ export function render(root, { query }) {
       from = 0;
       to = 15;
     } else {
-      notes = scalePosition(key, scaleId, box, scaleId === 'minorPent' ? 2 : 3, undefined, 0);
+      // the same boxes as the Scale Explorer, in order up the neck from box 1
+      notes = boxPosition(key, scaleId, box);
       const [a, b] = positionRange(notes);
       from = Math.max(0, a - 1);
       to = b + 1;
@@ -160,9 +161,9 @@ export function render(root, { query }) {
       h('h3', 'Solo with this'),
       h('p.tab-help', { style: { marginTop: '-4px' }, html: md('These [[scale]] notes fit every chord in the loop. Start and end phrases on the red [[root]] dots.') }),
       h('div.row', { style: { marginBottom: '8px' } },
-        seg([['minorPent', 'Pentatonic'], ['minor', 'Natural minor']], scaleId, (v) => { scaleId = v; box = Math.min(box, v === 'minorPent' ? 4 : 6); drawScale(); }),
+        seg([['minorPent', 'Pentatonic'], ['minor', 'Natural minor']], scaleId, (v) => { scaleId = v; drawScale(); }),
       ),
-      h('div.row', { style: { marginBottom: '8px' } }, seg([[-1, 'Whole neck'], [0, 'Pos 1'], [1, '2'], [2, '3'], [3, '4'], [4, '5']], box, (v) => { box = v; drawScale(); })),
+      h('div.row', { style: { marginBottom: '8px' } }, seg([[-1, 'Whole neck'], [0, 'Box 1'], [1, '2'], [2, '3'], [3, '4'], [4, '5']], box, (v) => { box = v; drawScale(); })),
       fbBox,
     ),
   );
