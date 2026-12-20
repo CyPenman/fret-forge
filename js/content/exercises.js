@@ -72,9 +72,13 @@ function chromatic(from, order) {
   return chunk(t, 8);
 }
 
+// Economy picking for upDown() over a 3-notes-per-string shape (6 strings × 3 notes, then back down
+// without repeating the top note). Ascending: down-up-down on each string, sweeping down onto the next.
+// Descending: the last two notes on the top string alternate (up, down), then every string is
+// up-down-up, sweeping up onto the next. A direction only repeats when the pick crosses to a new string.
 const econPick = (n) => {
   const up = 'DUD'.repeat(6);
-  const down = 'UDU'.repeat(6);
+  const down = 'UD' + 'UDU'.repeat(5);
   return (up + down).slice(0, n);
 };
 
@@ -366,7 +370,7 @@ export const EXERCISES = [
     tips: ['[[roman-numerals|i – ♭VI – ♭VII]] (Am – F – G) is the "epic" metal progression.', 'Hear how G pulls back home to A? That is [[tension|tension and resolution]].'],
   },
   {
-    id: 'dorian-groove', title: 'Dorian Groove', cat: 'riff', hand: 'both', level: 2, grid: 8, bpm: [80, 150], picking: 'alt', style: 'Classic hard-rock groove',
+    id: 'dorian-groove', title: 'Dorian Groove', cat: 'riff', hand: 'both', level: 2, grid: 8, bpm: [80, 150], picking: 'alt', style: 'Classic rock groove',
     tab: bars('6:0 _ 5:2 5:4 6:0 _ 4:2 4:4', '6:0 _ 5:2 5:4 4:2 _ 4:4 4:2', '6:0 _ 5:2 5:4 6:0 _ 4:2 4:4', '4:5 4:4 4:2 5:4 5:2 _ 6:0 _'),
     tips: ['E Dorian is E minor with a raised [[major-6th|6th]] (C♯) — brighter, groovier minor.', 'Let the riff swing slightly and hit the open E hard.'],
   },

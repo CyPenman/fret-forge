@@ -1,7 +1,7 @@
 import { h, select, stepper, keepAwake, toast, seg, term, md } from '../lib/ui.js';
 import { scaleLegend } from './components.js';
 import * as store from '../lib/store.js';
-import { KEYS, PROGRESSIONS, pc, noteName, useFlats, boxPosition, notesInWindow, scalePcs, INTERVAL_SHORT, positionRange, prettyNote } from '../lib/theory.js';
+import { KEYS, PROGRESSIONS, SCALES, pc, noteName, useFlats, boxPosition, notesInWindow, scalePcs, INTERVAL_SHORT, positionRange, prettyNote } from '../lib/theory.js';
 import { Sequencer, drums, bass, pluck } from '../lib/audio.js';
 import { fretboard } from '../lib/fretboard.js';
 
@@ -15,6 +15,14 @@ const STYLES = {
   shuffle: { name: 'Blues shuffle', steps: 12, bpm: 95, K: [0, 6], S: [3, 9], H: [0, 2, 3, 5, 6, 8, 9, 11], bass: [0, 2, 3, 5, 6, 8, 9, 11] },
   ballad: { name: 'Power ballad', steps: 16, bpm: 72, K: [0, 6, 8], S: [4, 12], H: [0, 2, 4, 6, 8, 10, 12, 14], bass: [0, 8] },
 };
+
+/** Advice above the solo scale: whether the minor key's notes fit every chord of the progression. */
+export function soloHelpText(prog) {
+  const minor = SCALES.minor.steps;
+  const outside = PROGRESSIONS[prog].chords.some(([off]) => !minor.includes(off));
+  if (!outside) return 'These [[scale]] notes fit every chord in the loop. Start and end phrases on the red [[root]] dots.';
+  return 'These [[scale]] notes come from the minor key and fit the home chord. The **♭II** chord is not in natural minor: it is built one fret above the root, on the ♭2 of [[mode|Phrygian]]. Over it, natural minor\'s **2** (one fret above that chord\'s root) clashes; the pentatonic leaves that note out. Start and end phrases on the red [[root]] dots.';
+}
 
 export function render(root, { query }) {
   let key = query.key || 'E';
@@ -46,6 +54,12 @@ export function render(root, { query }) {
     chordRow.innerHTML = '';
     chordsFor().forEach((c, i) => chordRow.appendChild(h('span.chip' + (i === active ? '.ok' : ''), { style: { fontSize: '0.95rem', padding: '4px 12px' } }, c.name)));
     if (active < 0) bigChord.textContent = `${prettyNote(noteName(pc(key), useFlats(key, 'minor')))} minor`;
+  }
+  // The scales offered here are the minor key's own notes. Every loop but i – ♭II stays inside them;
+  // the ♭II chord comes from Phrygian, so the help text says which note to watch.
+  const soloHelp = h('p.tab-help', { style: { marginTop: '-4px' } });
+  function drawSoloHelp() {
+    soloHelp.innerHTML = md(soloHelpText(prog));
   }
   function drawScale() {
     fbBox.innerHTML = '';
@@ -150,8 +164,8 @@ export function render(root, { query }) {
         h('label.field', h('span', term('key', 'Key'), ' (minor)'), select(KEYS.map((k) => [k, prettyNote(k)]), key, (v) => { key = v; drawChords(); drawScale(); restart(); })),
         h('label.field', h('span', 'Groove'), select(Object.entries(STYLES).map(([k, v]) => [k, v.name]), style, (v) => { style = v; bpm = STYLES[v].bpm; bpmStep.set(bpm); restart(); })),
       ),
-      h('label.field', h('span', term('progression', 'Progression')), select(Object.entries(PROGRESSIONS).map(([k, v]) => [k, v.name]), prog, (v) => { prog = v; drawChords(); restart(); })),
-      h('p.tab-help', { html: md('The i, ♭VI, ♭VII are [[roman-numerals|chord numbers]]: **i** is the home chord (the root), the others are chords built on other notes of the minor scale. The chord names above show what they are in your key.') }),
+      h('label.field', h('span', term('progression', 'Progression')), select(Object.entries(PROGRESSIONS).map(([k, v]) => [k, v.name]), prog, (v) => { prog = v; drawChords(); drawSoloHelp(); restart(); })),
+      h('p.tab-help', { html: md('The i, ♭VI, ♭VII are [[roman-numerals|chord numbers]]: **i** is the home chord (the root); the others are named after the note they are built on, counted up from the root (♭ = one fret lower than in the major scale). The chord names above show what they are in your key.') }),
       h('div.switch', h('span', 'Bass'), h('input', { type: 'checkbox', checked: bassOn, onchange: (e) => (bassOn = e.target.checked) })),
       h('div.switch', h('span', 'Rhythm guitar chords'), h('input', { type: 'checkbox', checked: gtrOn, onchange: (e) => (gtrOn = e.target.checked) })),
     ),
@@ -159,7 +173,7 @@ export function render(root, { query }) {
   root.appendChild(
     h('div.card',
       h('h3', 'Solo with this'),
-      h('p.tab-help', { style: { marginTop: '-4px' }, html: md('These [[scale]] notes fit every chord in the loop. Start and end phrases on the red [[root]] dots.') }),
+      soloHelp,
       h('div.row', { style: { marginBottom: '8px' } },
         seg([['minorPent', 'Pentatonic'], ['minor', 'Natural minor']], scaleId, (v) => { scaleId = v; drawScale(); }),
       ),
@@ -168,6 +182,7 @@ export function render(root, { query }) {
     ),
   );
   drawChords();
+  drawSoloHelp();
   drawScale();
   return () => stop();
 }

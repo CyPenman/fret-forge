@@ -482,7 +482,7 @@ The parser also works out **alternate-picking directions** automatically.
 
 ### 9.1 Unit tests
 
-Run with `npm test`, which is `node --test tests/*.test.mjs`. There are 24 tests, all passing:
+Run with `npm test`, which is `node --test tests/*.test.mjs`. There are 36 tests, all passing. Tests 1–24 are in `tests/core.test.mjs`:
 
 1. Fretboard maths in standard tuning
 2. A minor pentatonic box 1 sits at the 5th fret
@@ -509,6 +509,21 @@ Run with `npm test`, which is `node --test tests/*.test.mjs`. There are 24 tests
 23. A harmonic minor uses Guitar World's 5th- and 7th-position fingerings
 24. The improv step slides into a neighbouring box that is actually on the neck
 
+Tests 25–36 are in `tests/content.test.mjs`. They check the facts the teaching content states, using the app's own fretboard maths:
+
+25. Every hand-written diagram dot is labelled with the note or interval really at that string and fret, and only roots are red
+26. Every lesson quiz has one valid answer, distinct options and an explanation (no option is another name for the answer)
+27. Box captions give the frets the diagram draws, and match the Scale Explorer's boxes
+28. Stated root strings and landmark frets (e.g. "C at 8 on the low E string") are right
+29. Interval and scale-formula tables match the fret counts
+30. Roman numeral tables name the right chords in A and E minor
+31. Chords are spelled by letter (F minor = F A♭ C, not F G♯ C)
+32. Theory Quiz questions have exactly one right answer
+33. Exercises use the notes their tips say (scales, twin-lead 3rds, arpeggio chords, the moving 3rd)
+34. Economy picking only repeats a stroke when it sweeps onto the next string
+35. The outside/inside picking exercise matches Guitar World's definition
+36. The Jam Room only says the scale fits every chord when it does
+
 ### 9.2 Browser tests
 
 Playwright scripts drove the real app in Chromium at phone size (390 × 844) and took screenshots for review:
@@ -529,6 +544,9 @@ Every run finished with **no console errors**.
 - Fretboards inside games were drawn too small on a phone. The fret width now adapts to the screen.
 - The song metronome ignored the tempo in Guitar Pro files. It now syncs to the file.
 - Scale comparisons named the ♭5 of A as D♯. Letter-based spelling now names it E♭.
+- **Content audit** (every theory claim in lessons, Theory Guide, scale guides, exercise tips, the Theory Quiz and the Jam Room, checked with the theory code and against Guitar World, MusicRadar and other teaching sources). Fixed:
+  - Errors: the power-chord muting tip (the index fingertip mutes the low E, not the A string); "count letter names, so C is the 3rd of A" next to "a 3 is 4 frets" (C is the ♭3; the plain 3 is C♯); "D string = A string shape + octave shape" (it's the low E string's); a quiz option "E♯ / F♯" for the note above E (E♯ *is* F); "Twinkle twinkle *little*" for the 5th (the 5th is the jump to the second "twinkle"); the Economy Picking Run's ⊓/V marks on the way down (two upstrokes in a row on one string); 3nps "gives every string the same picking pattern" (with alternate picking it alternates down-up-down, up-down-up); the Theory Quiz spelling minor and diminished chords with sharps (F minor as F G♯ C); the Jam Room saying the scale fits every chord in the i – ♭II loop.
+  - Overstatements made precise: "metal, hard rock and punk are overwhelmingly minor" (metal mostly is; hard rock and punk use both), "pedal points are nearly always the open low string", "Dorian = classic hard rock" (classic rock, funk, Latin rock), "no wrong notes" in the pentatonic, the distortion explanation, "beats come in groups of four", the 4th being "the same fret on the next string" (not from G to B), the fret-dot list, and diagrams that drew non-root notes in the root's red.
 
 ### 9.4 Not yet tested
 
@@ -552,7 +570,7 @@ node tools/build-sw.mjs   # after changing any app file: refresh the offline fil
 - **Exercise:** add an entry to `js/content/exercises.js` in the tab format.
 - **Theory term:** add an entry to `TERMS` in `js/content/glossary.js`.
 - **Scale:** add its formula to `SCALES` in `js/lib/theory.js` and a guide to `js/content/scaleguide.js`.
-- Run the tests (they catch broken term links and incomplete scale guides), then rebuild the service worker.
+- Run the tests (they catch broken term links, incomplete scale guides, mislabelled diagram dots, quizzes without one valid answer and wrong box captions), then rebuild the service worker.
 
 ---
 
@@ -564,6 +582,8 @@ node tools/build-sw.mjs   # after changing any app file: refresh the offline fil
 | `6a76cb6` | **Theory phase:** Theory Guide (85 terms), tappable terms everywhere, the Theory from Zero unit, full breakdowns for all 12 scales, correct note spelling, more tests |
 | — | **This specification** added at `docs/SPEC.md` |
 | — | **Scales & variety:** box positions for every scale (blues and 7-note scales built on the pentatonic box), scale drills and an improvisation workout in the Scale Explorer, rotating warm-ups and scale workouts in the daily session, Shuffle, and tabs/fretboards that fit phone screens without sideways scrolling |
+| — | **Box order:** scale boxes and 3nps positions climb the neck in order and match published charts |
+| — | **Content audit:** every theory claim checked and corrected where wrong or overstated (section 9.3), with content tests |
 
 ---
 

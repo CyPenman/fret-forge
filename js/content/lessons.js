@@ -63,9 +63,9 @@ export const LESSONS = [
       { t: 'shape', from: 1, to: 9, notes: [[6, 5, 'R', 'root'], [5, 7, '5'], [4, 7, 'R', 'root']], caption: 'A5 — movable shape. The note under your index finger (the root) names the chord.' },
       { t: 'shape', from: 1, to: 9, notes: [[5, 3, 'R', 'root'], [4, 5, '5'], [3, 5, 'R', 'root']], caption: 'C5 — the same shape with its root on the A string.' },
       { t: 'play', items: [{ label: '▶ E5', seq: [[40, 47, 52]], drive: true }, { label: '▶ A5', seq: [A5], drive: true }, { label: '▶ C5', seq: [[48, 55, 60]], drive: true }] },
-      { t: 'list', items: ['Index finger on the root, ring finger on the 5th, pinky on the octave.', 'Mute the other strings: the tip of your index finger touches the A string, the underside of your fingers rests on the higher strings.', 'Shift the whole hand as one unit.'] },
+      { t: 'list', items: ['Index finger on the root, ring finger on the 5th, pinky on the octave.', 'Mute the strings you aren\'t playing: the underside of your fingers rests lightly on the higher strings, and when the root is on the A string, the tip of your index finger touches the low E string so it can\'t ring.', 'Shift the whole hand as one unit.'] },
       { t: 'ex', id: 'power-shifter' },
-      { t: 'quiz', q: 'Why do power chords sound so good with distortion?', options: ['They use more strings', 'They have no 3rd, so there\'s less harmonic "mud"', 'They are always played on the low E string'], answer: 1, explain: 'Distortion adds lots of overtones. Major and minor 3rds clash with them; the simple root + 5th stays clear.' },
+      { t: 'quiz', q: 'Why do power chords sound so good with distortion?', options: ['They use more strings', 'They have no 3rd, so there\'s less harmonic "mud"', 'They are always played on the low E string'], answer: 1, explain: 'Distortion adds extra tones made from combinations of the notes you play. With just a root and 5th, those extra tones line up with the root, so the chord stays clear. Add a major or minor 3rd and they clash, so full chords turn to mud.' },
     ],
   },
   {
@@ -94,7 +94,7 @@ export const LESSONS = [
     id: 'l1-5', unit: 'u1', title: 'Alternate Picking Basics',
     summary: 'Down-up-down-up: the foundation of speed.',
     blocks: [
-      { t: 'p', text: '**[[alternate-picking|Alternate picking]]** means strictly alternating down and up strokes. It is twice as efficient as downpicking, and it is the basis of almost every fast lead and tremolo part.' },
+      { t: 'p', text: '**[[alternate-picking|Alternate picking]]** means strictly alternating down and up strokes. The pick sounds a note on the way back up as well as on the way down, so each down-and-up movement plays two notes instead of one. It is the basis of almost every fast lead and tremolo part.' },
       { t: 'p', text: 'Start on one string so your fretting hand barely moves and the picking hand gets all your attention. Above the tab, **⊓** means downstroke and **V** means upstroke ([[pick-strokes|more]]).' },
       { t: 'ex', id: 'string-shuttle' },
       { t: 'ex', id: 'pick-wakeup' },
@@ -111,7 +111,7 @@ export const LESSONS = [
       { t: 'p', text: 'Music only has **12 notes**. Every riff and solo ever played uses the same 12, repeating higher and lower.' },
       { t: 'p', text: 'Seven of them are named with letters: **A B C D E F G** (the [[natural|natural notes]]). The other five sit in between and borrow a neighbour\'s name with a [[sharp]] (♯ = one fret higher) or a [[flat]] (♭ = one fret lower). So **A♯ and B♭ are the same note** with two names.' },
       { t: 'p', text: 'On the guitar, **every fret moves you one note along** — that distance is called a [[half-step|half step]]. Here\'s the whole low E string:' },
-      { t: 'shape', from: 0, to: 12, notes: [[6, 0, 'E', 'root'], [6, 1, 'F'], [6, 2, 'F♯'], [6, 3, 'G'], [6, 4, 'G♯'], [6, 5, 'A'], [6, 6, 'A♯'], [6, 7, 'B'], [6, 8, 'C'], [6, 9, 'C♯'], [6, 10, 'D'], [6, 11, 'D♯'], [6, 12, 'E', 'root']], caption: 'All 12 notes on the low E string, then E again at fret 12.' },
+      { t: 'shape', from: 0, to: 12, notes: [[6, 0, 'E', 'target'], [6, 1, 'F'], [6, 2, 'F♯'], [6, 3, 'G'], [6, 4, 'G♯'], [6, 5, 'A'], [6, 6, 'A♯'], [6, 7, 'B'], [6, 8, 'C'], [6, 9, 'C♯'], [6, 10, 'D'], [6, 11, 'D♯'], [6, 12, 'E', 'target']], caption: 'All 12 notes on the low E string, then E again at fret 12.' },
       { t: 'play', items: [{ label: '▶ Play the whole string, fret by fret', seq: [40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52], gap: 0.28 }] },
       { t: 'p', text: 'Spot the pattern: most letters have a sharp/flat between them, but **B–C** and **E–F** don\'t — they\'re only one fret apart. And after 12 frets you\'re back to E, just higher: an [[octave]]. That\'s why the 12th fret has the double dot.' },
       { t: 'tip', text: 'Name any fret by counting up from the open string. A string, 3rd fret: A → A♯ → B → **C**.' },
@@ -128,7 +128,7 @@ export const LESSONS = [
       { t: 'list', items: ['**A5** power chord → the root is **A**.', '**E minor pentatonic** scale → the root is **E**.', 'A song **in D minor** → D is home; the riffs keep landing back on D.'] },
       { t: 'p', text: 'Why "home"? Because music sounds **finished** when it lands on the root, and **unfinished** when it stops anywhere else. Listen — the same phrase with two endings:' },
       { t: 'play', items: [{ label: '▶ Ends on the root — sounds done', seq: [45, 48, 50, 52, 50, 48, 45], gap: 0.3 }, { label: '▶ Ends elsewhere — left hanging', seq: [45, 48, 50, 52, 50, 48, 50], gap: 0.3 }] },
-      { t: 'p', text: 'In every Fret Forge diagram, **the root is the red dot marked R**. Here\'s a power chord:' },
+      { t: 'p', text: 'In Fret Forge\'s diagrams, **the root is the red dot**. When the dots show intervals it\'s marked **R**; when they show note names it shows its letter. Here\'s a power chord:' },
       { t: 'shape', from: 1, to: 9, notes: [[6, 5, 'R', 'root'], [5, 7, '5'], [4, 7, 'R', 'root']], caption: 'A5 power chord. Both red dots are A — the root, twice (an octave apart). The other dot is the 5th.' },
       { t: 'p', text: 'And a scale. Every red dot is an A — start and finish your licks on them and they\'ll sound resolved:' },
       { t: 'window', key: 'A', scale: 'minorPent', from: 4, to: 8, label: 'interval', caption: 'A minor pentatonic around the 5th fret.' },
@@ -146,10 +146,10 @@ export const LESSONS = [
       { t: 'p', text: 'Here are all of them. Tap a label for a full explanation with sounds:' },
       INTERVAL_TABLE,
       { t: 'shape', from: 3, to: 10, notes: [[6, 5, 'R', 'root'], [6, 8, '♭3'], [5, 4, '3'], [5, 5, '4'], [5, 6, '♭5'], [5, 7, '5'], [4, 7, 'R', 'root']], caption: 'The same intervals as shapes, from an A root on the 5th fret.' },
-      { t: 'p', text: '**Where do the numbers come from?** Count letter names up from the root. From A: A(1) B(2) C(3) D(4) E(5) F(6) G(7). So E is "the 5th" of A. A **♭** in front means **one fret lower** than the standard version: a 3 is 4 frets up, a ♭3 is 3 frets up.' },
+      { t: 'p', text: '**Where do the numbers come from?** Count letter names up from the root. From A: A(1) B(2) C(3) D(4) E(5) F(6) G(7). So E is "the 5th" of A, and any kind of C (C or C♯) is a 3rd of A. A plain number means the note from the root\'s [[major]] scale (from A: A B C♯ D E F♯ G♯). A **♭** in front means **one fret lower** than that: the 3 of A is C♯, 4 frets up; the ♭3 is C, 3 frets up.' },
       { t: 'play', items: [{ label: '▶ ♭3 — 3 frets (dark)', seq: [45, 48], gap: 0.6 }, { label: '▶ 3 — 4 frets (bright)', seq: [45, 49], gap: 0.6 }, { label: '▶ 5 — 7 frets (strong)', seq: [45, 52], gap: 0.6 }, { label: '▶ ♭5 — 6 frets (evil)', seq: [45, 51], gap: 0.6 }] },
       { t: 'p', text: '**The five to know first** — they make up the minor pentatonic, the main rock scale:' },
-      { t: 'list', items: ['**R** — the root. Home.', '**♭3** — 3 frets. Makes things minor (dark).', '**4** — 5 frets. Strong; on the next string it\'s the same fret.', '**5** — 7 frets. The second note of a power chord.', '**♭7** — 10 frets. Bluesy rock flavour.'] },
+      { t: 'list', items: ['**R** — the root. Home.', '**♭3** — 3 frets. Makes things minor (dark).', '**4** — 5 frets. Strong; on the next string up it\'s the same fret (one fret higher when you cross from the G string to the B string).', '**5** — 7 frets. The second note of a power chord.', '**♭7** — 10 frets. Bluesy rock flavour.'] },
       { t: 'quiz', q: 'A dot is labelled ♭3. How many frets above the root is it?', options: ['3', '4', '5'], answer: 0, explain: '♭3 = minor 3rd = 3 frets. A plain 3 (major 3rd) would be 4.' },
       { t: 'quiz', q: 'Which interval is the second note of a power chord?', options: ['♭3', '5', '♭7'], answer: 1, explain: 'The 5th — 7 frets above the root. On the next string that\'s just 2 frets up, exactly where your ring finger goes.' },
       { t: 'link', to: '#/game/interval-ear', icon: '👂', label: 'Practise: Interval Ear' },
@@ -181,7 +181,7 @@ export const LESSONS = [
       { t: 'list', items: ['A [[major-3rd|major 3rd]] (4 frets above the root) → **[[major]]**: bright, happy, triumphant.', 'A [[minor-3rd|minor 3rd]] (3 frets above the root) → **[[minor]]**: dark, sad, aggressive.'] },
       { t: 'shape', from: 3, to: 10, notes: [[6, 5, 'R', 'root'], [6, 8, '♭3', 'blue'], [6, 9, '3', 'target']], caption: 'From an A root: C (♭3) sounds minor, C♯ (3) sounds major — just one fret apart.' },
       { t: 'play', items: [{ label: '▶ A minor chord', seq: [[45, 52, 57, 60, 64]] }, { label: '▶ A major chord', seq: [[45, 52, 57, 61, 64]] }, { label: '▶ A–C–E (minor)', seq: [45, 48, 52], gap: 0.35 }, { label: '▶ A–C♯–E (major)', seq: [45, 49, 52], gap: 0.35 }] },
-      { t: 'p', text: 'Scales follow the same rule. The natural minor scale has a ♭3 (plus a ♭6 and ♭7); the major scale has a natural 3 (plus a 6 and 7). Metal, hard rock and punk are overwhelmingly **minor**.' },
+      { t: 'p', text: 'Scales follow the same rule. The natural minor scale has a ♭3 (plus a ♭6 and ♭7); the major scale has a plain 3, the major 3rd (plus a 6 and 7). Most metal is in **minor** keys; hard rock and punk use both major and minor.' },
       { t: 'play', items: [{ label: '▶ A natural minor scale', seq: [45, 47, 48, 50, 52, 53, 55, 57], gap: 0.28 }, { label: '▶ A major scale', seq: [45, 47, 49, 50, 52, 54, 56, 57], gap: 0.28 }] },
       { t: 'p', text: 'And [[power-chord|power chords]]? They\'re only root + 5th — **no 3rd at all** — so they\'re neither major nor minor. That\'s why one power-chord riff can sit under happy or dark melodies.' },
       { t: 'link', to: '#/game/chord-ear', icon: '🎧', label: 'Practise: Chord Ear (power vs major vs minor)' },
@@ -195,7 +195,7 @@ export const LESSONS = [
     blocks: [
       { t: 'p', text: 'A [[chord]] is notes played together. Chord names start with the root: **A** = A major, **Am** = A minor, **A5** = A power chord. (All the symbols: [[chord-names]].)' },
       { t: 'p', text: 'A [[key]] is the scale a song uses, plus its home note. A song **in A minor** uses the notes of A natural minor — A B C D E F G — and A feels like home.' },
-      { t: 'p', text: 'Build a chord on each note of that scale and you get the **family of chords** that belong to the key. Musicians number them with [[roman-numerals|Roman numerals]]: **upper case = major chord, lower case = minor chord**, and ♭ means it sits on a lowered note.' },
+      { t: 'p', text: 'Build a chord on each note of that scale and you get the **family of chords** that belong to the key. Musicians number them with [[roman-numerals|Roman numerals]]: **upper case = major chord, lower case = minor chord** (° = [[diminished]]), and ♭ means its root is one fret lower than the same note of the major scale.' },
       {
         t: 'table', head: ['Numeral', 'In A minor', 'In E minor'],
         rows: [['i', 'Am', 'Em'], ['ii°', 'B° ([[diminished]])', 'F♯°'], ['♭III', 'C', 'G'], ['iv', 'Dm', 'Am'], ['v', 'Em', 'Bm'], ['♭VI', 'F', 'C'], ['♭VII', 'G', 'D']],
@@ -214,7 +214,7 @@ export const LESSONS = [
     blocks: [
       { t: 'p', text: '[[tab|Tab]] tells you *where* to play; rhythm tells you *when*. Fret Forge\'s tab shows both.' },
       { t: 'list', items: ['Six lines = six strings. **Top line = high e** (thinnest), bottom line = low E (thickest).', 'Numbers = [[fret|frets]] to press. **0** = [[open-string|open string]].', 'Read left to right. Numbers stacked vertically are played together.'] },
-      { t: 'p', text: 'Rhythm is built on the [[beat]] — the pulse you tap your foot to. [[bpm|BPM]] (beats per minute) is how fast it goes. Beats come in groups of four called [[bar|bars]], separated by vertical lines in the tab.' },
+      { t: 'p', text: 'Rhythm is built on the [[beat]] — the pulse you tap your foot to. [[bpm|BPM]] (beats per minute) is how fast it goes. Beats are grouped into [[bar|bars]] (in most rock and metal, four beats to a bar), separated by vertical lines in the tab.' },
       { t: 'p', text: 'Each beat can be split into shorter notes — the [[note-lengths|note lengths]]:' },
       {
         t: 'table', head: ['Name', 'Per beat', 'Count it'],
@@ -247,7 +247,7 @@ export const LESSONS = [
     id: 'l2-2', unit: 'u2', title: 'Pedal-Point Riffs',
     summary: 'Bounce off the open low E while a melody moves above it.',
     blocks: [
-      { t: 'p', text: 'A **[[pedal-point|pedal point]]** is a note that keeps repeating while other notes move around it. In metal it is nearly always the open low string — the [[root]] — chugged in between melody notes.' },
+      { t: 'p', text: 'A **[[pedal-point|pedal point]]** is a note that keeps repeating while other notes move around it. In metal it is usually the [[root]], very often on the open low string, chugged in between melody notes.' },
       { t: 'p', text: 'This builds picking-hand accuracy (the jump between strings) and fretting-hand speed at the same time.' },
       { t: 'ex', id: 'pedal-point' },
     ],
@@ -302,7 +302,7 @@ export const LESSONS = [
       { t: 'window', key: 'C', scale: 'major', from: 0, to: 12, label: 'note', caption: 'Every natural note from the nut to the 12th fret. (These seven notes are also the C major scale, so the Cs show as red roots.)' },
       { t: 'p', text: 'At the **12th fret** everything repeats an [[octave]] higher (that\'s why it has the double dot).' },
       { t: 'ex', id: 'natural-walk' },
-      { t: 'quiz', q: 'What note is one fret above E?', options: ['E♯ / F♯', 'F', 'G'], answer: 1, explain: 'E to F is one of the two natural half steps (the other is B to C).' },
+      { t: 'quiz', q: 'What note is one fret above E?', options: ['F♯', 'F', 'G'], answer: 1, explain: 'E to F is one of the two natural half steps (the other is B to C).' },
     ],
   },
   {
@@ -310,7 +310,7 @@ export const LESSONS = [
     summary: 'Know your power chord roots instantly.',
     blocks: [
       { t: 'p', text: 'Your riffs live on the **low E and A strings**, so learn those first. Every power chord is named after its [[root]] — the note under your index finger on one of these strings.' },
-      { t: 'shape', from: 0, to: 12, notes: [[6, 0, 'E'], [6, 3, 'G'], [6, 5, 'A'], [6, 7, 'B'], [6, 8, 'C'], [6, 10, 'D'], [6, 12, 'E', 'root'], [5, 0, 'A'], [5, 2, 'B'], [5, 3, 'C'], [5, 5, 'D'], [5, 7, 'E'], [5, 10, 'G'], [5, 12, 'A', 'root']], caption: 'Landmarks: frets 3, 5, 7, 10 and 12 on the low strings.' },
+      { t: 'shape', from: 0, to: 12, notes: [[6, 0, 'E'], [6, 3, 'G'], [6, 5, 'A'], [6, 7, 'B'], [6, 8, 'C'], [6, 10, 'D'], [6, 12, 'E', 'target'], [5, 0, 'A'], [5, 2, 'B'], [5, 3, 'C'], [5, 5, 'D'], [5, 7, 'E'], [5, 10, 'G'], [5, 12, 'A', 'target']], caption: 'Landmarks: frets 3, 5, 7, 10 and 12 on the low strings.' },
       { t: 'list', items: ['Low E string: G at 3, A at 5, B at 7, C at 8, D at 10, E at 12.', 'A string: C at 3, D at 5, E at 7, G at 10, A at 12.', 'The 5th fret of one string = the next open string (except the G string, where it\'s the 4th fret).'] },
       { t: 'link', to: '#/game/note-finder?strings=65', icon: '🧭', label: 'Play Note Finder (E & A strings)' },
     ],
@@ -320,8 +320,8 @@ export const LESSONS = [
     summary: 'Find any note anywhere using two simple shapes.',
     blocks: [
       { t: 'p', text: 'Once you know a note on one string, **[[octave]] shapes** show you where the same note lives on others (12 frets / one octave higher).' },
-      { t: 'shape', from: 3, to: 12, notes: [[6, 5, 'A', 'root'], [4, 7, 'A', 'root'], [5, 3, 'C', 'note'], [3, 5, 'C', 'note']], caption: 'Low strings: two strings over, two frets up.' },
-      { t: 'shape', from: 3, to: 12, notes: [[4, 5, 'G', 'root'], [2, 8, 'G', 'root'], [3, 5, 'C', 'note'], [1, 8, 'C', 'note']], caption: 'Crossing the B string: two strings over, three frets up.' },
+      { t: 'shape', from: 3, to: 12, notes: [[6, 5, 'A', 'target'], [4, 7, 'A', 'target'], [5, 3, 'C', 'note'], [3, 5, 'C', 'note']], caption: 'Low strings: two strings over, two frets up.' },
+      { t: 'shape', from: 3, to: 12, notes: [[4, 5, 'G', 'target'], [2, 8, 'G', 'target'], [3, 5, 'C', 'note'], [1, 8, 'C', 'note']], caption: 'Crossing the B string: two strings over, three frets up.' },
       { t: 'p', text: 'Why the shift? Every pair of strings is tuned a [[perfect-4th|4th]] apart (5 frets) except **G to B, which is a [[major-3rd|major 3rd]] (4 frets)**. Any shape that crosses from the G to the B string moves up one fret.' },
       { t: 'ex', id: 'octave-leaps' },
     ],
@@ -331,7 +331,7 @@ export const LESSONS = [
     summary: 'Turn the fretboard from a mystery into a map.',
     blocks: [
       { t: 'p', text: 'Combine your E and A string landmarks with octave shapes and you can find **any note on any string**. The fastest way to lock it in is a few minutes of games each day.' },
-      { t: 'list', items: ['The high e string is the same as the low E string (two octaves up).', 'D string = A string shape + octave shape.', 'Use the 12th fret as a reset: the open string names again.'] },
+      { t: 'list', items: ['The high e string is the same as the low E string (two octaves up).', 'D string: take a note on the low E string and use the octave shape (two strings over, two frets up). G string: the same shape from the A string.', 'Use the 12th fret as a reset: the open string names again.'] },
       { t: 'link', to: '#/game/note-finder', icon: '🧭', label: 'Play Note Finder (all strings)' },
       { t: 'link', to: '#/game/name-note', icon: '🔤', label: 'Play Name That Note' },
       { t: 'tip', text: 'Aim for a Note Finder score of 20+. It will happen faster than you think.' },
@@ -345,7 +345,7 @@ export const LESSONS = [
       { t: 'shape', from: 3, to: 10, notes: [[6, 5, 'R', 'root'], [6, 8, '♭3'], [5, 4, '3'], [5, 5, '4'], [5, 7, '5'], [5, 6, '♭5'], [4, 7, 'R', 'root']], caption: 'Interval shapes from a root on the low E string (5th fret = A).' },
       { t: 'list', items: ['**[[minor-3rd|Minor 3rd]]** (3 frets): dark, sad — the sound of minor.', '**[[major-3rd|Major 3rd]]** (4 frets): bright, happy.', '**[[perfect-4th|Perfect 4th]]** & **[[perfect-5th|5th]]**: strong, stable — power chords use the 5th.', '**[[tritone|Tritone / ♭5]]** (6 frets): tense, evil — metal\'s favourite spice.', '**[[octave|Octave]]**: same note, higher.'] },
       { t: 'link', to: '#/game/interval-ear', icon: '👂', label: 'Train your ears: Interval Ear' },
-      { t: 'quiz', q: 'How many frets is a perfect 5th?', options: ['5', '7', '4'], answer: 1, explain: 'Seven half steps. That is why the 5th of a power chord sits two frets higher, one string over (5 frets per string + 2).' },
+      { t: 'quiz', q: 'How many frets is a perfect 5th?', options: ['5', '7', '4'], answer: 1, explain: 'Seven half steps. That is why the 5th of a power chord sits two frets higher, one string over: the low strings are tuned 5 frets apart, and 5 + 2 = 7.' },
     ],
   },
 
@@ -434,7 +434,7 @@ export const LESSONS = [
     summary: 'Pentatonic + 2 notes = the full minor scale.',
     blocks: [
       { t: 'p', text: 'The **[[minor|natural minor scale]]** (also called Aeolian) adds two notes to the minor pentatonic: the **[[major-2nd|2nd]]** and **[[minor-6th|♭6th]]**. They fill the gaps so melodies can move in smooth steps — and the ♭6 especially adds the dark drama of melodic metal.' },
-      { t: 'p', text: '[[formula|Formula]]: R – 2 – ♭3 – 4 – 5 – ♭6 – ♭7. We will learn it as **[[three-nps|three notes per string]]** (3nps), the favourite layout of metal players because every string gets the same picking pattern.' },
+      { t: 'p', text: '[[formula|Formula]]: R – 2 – ♭3 – 4 – 5 – ♭6 – ♭7. We will learn it as **[[three-nps|three notes per string]]** (3nps), the favourite layout of metal players because every string has the same number of notes, so picking patterns repeat evenly across the strings.' },
       { t: 'scale', key: 'A', scale: 'minor', deg: 0, nps: 3, label: 'interval', highlight: [2, 8], highlightLabel: ['minor', 'new notes (2, ♭6)'], caption: 'A natural minor, 3 notes per string. Purple = the two notes added to the pentatonic.' },
       { t: 'ex', id: 'minor-3nps' },
       { t: 'ex', id: 'stretch-warmup' },
@@ -499,7 +499,7 @@ export const LESSONS = [
     id: 'l6-2', unit: 'u6', title: '3-Note-per-String Runs',
     summary: 'The building block of fast metal runs.',
     blocks: [
-      { t: 'p', text: 'Six notes across two strings, then shift up a string: this "sextuplet" pattern appears in tons of shred solos. Played as [[triplet|triplets]] (three notes per beat) it locks to the beat — one string per beat. See [[three-nps]].' },
+      { t: 'p', text: 'Six notes across two strings, then shift up a string: this six-note pattern appears in tons of shred solos, often played fast as sextuplets (six notes per beat). Here it\'s played as [[triplet|triplets]] (three notes per beat), so it locks to the beat — one string per beat. See [[three-nps]].' },
       { t: 'ex', id: 'sextuplet-climb' },
       { t: 'ex', id: 'burst-builder' },
     ],
@@ -586,7 +586,7 @@ export const LESSONS = [
     summary: 'Dorian, Phrygian and Phrygian dominant — three moods of minor.',
     blocks: [
       { t: 'p', text: 'A **[[mode]]** is a scale with a different "home" note. For riffing, think of them as flavours of minor with one note changed:' },
-      { t: 'list', items: ['**Dorian** ([[major-6th|6]] instead of ♭6): groovy, brighter minor — classic hard rock.', '**Phrygian** ([[minor-2nd|♭2]] instead of 2): dark and menacing.', '**Phrygian dominant** (♭2 + [[major-3rd|major 3rd]]): exotic, "desert" sound.'] },
+      { t: 'list', items: ['**Dorian** ([[major-6th|6]] instead of ♭6): groovy, brighter minor — heard in classic rock, funk and Latin rock.', '**Phrygian** ([[minor-2nd|♭2]] instead of 2): dark and menacing.', '**Phrygian dominant** (♭2 + [[major-3rd|major 3rd]]): exotic, "desert" sound.'] },
       { t: 'ex', id: 'dorian-groove' },
       { t: 'ex', id: 'desert-lick' },
       { t: 'link', to: '#/tool/scales?key=E&scale=phrygianDominant', icon: '🗺', label: 'See Phrygian dominant in the Scale Explorer' },

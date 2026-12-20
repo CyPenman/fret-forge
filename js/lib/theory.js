@@ -155,20 +155,24 @@ export function positionRange(notes) {
   return [Math.min(...fs), Math.max(...fs)];
 }
 
-// Triads / chord qualities
+// Triads / chord qualities. `degrees` is each note's number (1 = root, 3 = a 3rd…), used to spell it.
 export const CHORD_TYPES = {
-  '5': { name: 'Power chord', steps: [0, 7] },
-  '': { name: 'Major', steps: [0, 4, 7] },
-  m: { name: 'Minor', steps: [0, 3, 7] },
-  dim: { name: 'Diminished', steps: [0, 3, 6] },
-  aug: { name: 'Augmented', steps: [0, 4, 8] },
-  sus2: { name: 'Sus2', steps: [0, 2, 7] },
-  sus4: { name: 'Sus4', steps: [0, 5, 7] },
+  '5': { name: 'Power chord', steps: [0, 7], degrees: [1, 5] },
+  '': { name: 'Major', steps: [0, 4, 7], degrees: [1, 3, 5] },
+  m: { name: 'Minor', steps: [0, 3, 7], degrees: [1, 3, 5] },
+  dim: { name: 'Diminished', steps: [0, 3, 6], degrees: [1, 3, 5] },
+  aug: { name: 'Augmented', steps: [0, 4, 8], degrees: [1, 3, 5] },
+  sus2: { name: 'Sus2', steps: [0, 2, 7], degrees: [1, 2, 5] },
+  sus4: { name: 'Sus4', steps: [0, 5, 7], degrees: [1, 4, 5] },
 };
 
+/**
+ * The notes of a chord, spelled the way theory books do: the 3rd of F is an A-something, so F minor is
+ * F A♭ C (not F G♯ C). See spellNote for the rare spellings it avoids (C♭, E♯, double flats…).
+ */
 export function chordNotes(root, type, preferFlat = false) {
-  const r = pc(root);
-  return CHORD_TYPES[type].steps.map((s) => noteName(r + s, preferFlat));
+  const { steps, degrees } = CHORD_TYPES[type];
+  return steps.map((s, i) => (s === 0 ? prettyNote(root) : spellNote(root, s, degrees[i], preferFlat)));
 }
 
 // Diatonic triads of a natural minor key, as [degreeLabel, rootName, type]

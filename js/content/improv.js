@@ -4,7 +4,7 @@
 
 /** Per-scale advice on the notes that give the scale its character, beyond the pentatonic box. */
 export const COLOUR = {
-  minorPent: 'There are no "wrong" notes in this box over a minor riff, so focus on **phrasing**: bend the 4 up to the 5 and the ♭7 up to the root, and add vibrato to the last note of each phrase.',
+  minorPent: 'Almost nothing in this box sounds "wrong" over a minor riff, so focus on **phrasing**: bend the 4 up to the 5 and the ♭7 up to the root, and add vibrato to the last note of each phrase.',
   blues: 'It is the minor pentatonic box plus the **♭5** (purple). Treat the ♭5 as a **passing note**: slide or hammer through it (4 → ♭5 → 5, or back down 5 → ♭5 → 4). Sit on it and it sounds wrong; pass through it and it sounds like blues.',
   minor: 'It is the minor pentatonic box plus two notes: the **2** and the **♭6** (marked). Play your pentatonic licks, then use the 2 to step smoothly between the root and ♭3, and lean on the ♭6 before falling to the 5 for that dark, epic sound.',
   harmonicMinor: 'The **7** sits one fret under the root and pulls hard towards it. Play it, then resolve up to the root. The jump from ♭6 up to 7 is the "neoclassical" sound, so use it on purpose, especially when the riff moves to the 5th chord.',
