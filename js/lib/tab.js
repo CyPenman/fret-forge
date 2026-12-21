@@ -116,6 +116,8 @@ export function renderTab(container, ex, opts = {}) {
   // Never let a single bar be wider than the screen (16th-note bars used to overflow on phones).
   const maxStep = Math.floor((width - padL - 2 - barPad * 2) / ((grid / 4) * (parsed.beats || 4)));
   if (stepW > maxStep) stepW = Math.max(10, maxStep);
+  // Only one bar fits on a row anyway: use the spare width so two-digit frets don't touch.
+  else if (fitsOne(stepW) <= 1) stepW = Math.max(stepW, Math.min(28, maxStep));
   const top = 34;
   const gap = 14;
   const staffH = gap * 5;

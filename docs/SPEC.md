@@ -6,7 +6,7 @@
 | **Live app** | https://cypenman.github.io/fret-forge/ |
 | **Code** | https://github.com/CyPenman/fret-forge (branch `main`, served by GitHub Pages) |
 | **Status** | Version 1 complete: core app plus the theory explanations |
-| **Last updated** | 7 December 2026 |
+| **Last updated** | 21 December 2026 |
 
 This document explains what was built, why it was built that way, and how it works. The [README](../README.md) is the short user guide. This is the long version, covering requirements, decisions, design, content and testing.
 
@@ -14,7 +14,7 @@ This document explains what was built, why it was built that way, and how it wor
 
 ## 1. Summary
 
-Fret Forge is a practice partner for someone coming back to guitar after years away. They can still read a riff from tab but never learned music theory. Each session is planned and timed and trains both hands. A learning path runs from power chords to modes, and every theory word in the app opens a plain-English explanation. There are 45 original riffs and exercises, plus tools (tuner, metronome, jam tracks, Scale Explorer) and six fretboard and ear-training games. The player's own tabs stay on their phone.
+Fret Forge is a practice partner for someone coming back to guitar after years away. They can still read a riff from tab but never learned music theory. Each session is planned and timed and trains both hands. A learning path runs from power chords to modes, and every theory word in the app opens a plain-English explanation. There are 45 original riffs and exercises, a Legato Riffs screen for riffs from real songs (loaded from a riff pack kept on the phone), plus tools (tuner, metronome, jam tracks, Scale Explorer) and six fretboard and ear-training games. The player's own tabs stay on their phone.
 
 It runs in Chrome on Android, installs to the home screen like a native app, and works fully offline after the first visit.
 
@@ -73,6 +73,7 @@ These were agreed with the player in two rounds of questions before building, pl
 | Handedness | **Right-handed, with a left-handed toggle** | One setting mirrors every fretboard and tab. |
 | Engagement features | **All of them, kept light and switchable** | XP, levels, streaks, badges and challenges. One switch in Settings turns them all off. |
 | Songs and tabs | **Imported on the phone; nothing copyrighted in the code** | The player's tabs (pasted text, Guitar Pro files, links) live only in the phone's browser storage. Every built-in riff and exercise is original, and band names are used only to describe a style. This keeps the public repository free of copyrighted material. |
+| Riffs from real songs (later request) | **A Legato Riffs screen; the riffs come in a riff pack loaded on the phone** | The player asked for legato riffs from real metal songs, for personal use. Committing them would publish them through the public repository and the live site (making the repository private would take the free GitHub Pages site down, and a Pages site stays public even on a paid plan). So the app has the screen, and the riffs travel in a file the player loads once, stored on the phone like imported tabs. See section 8. |
 | Name | **Fret Forge** | |
 | Hosting | **A new GitHub repository, served by GitHub Pages** | Free, HTTPS (which the mic and offline support need), and nothing to run. The repository was made public so Pages can serve it. |
 | Theory (feedback after version 1) | **Explain every term, everywhere, with examples and sounds** | Added as a second phase: the Theory Guide, tappable terms, the Theory from Zero unit and the scale breakdowns. |
@@ -247,6 +248,22 @@ Each scale has a full breakdown:
 3. **Compared with its parent scale**: e.g. *"Same as E Natural Minor, except the 2 becomes a ♭2 — F♯ moves down one fret to F."* The changed notes are purple on the fretboard.
 4. **Where you'll hear it** and **how to use it**.
 
+### 5.7a Legato Riffs
+
+A standalone section (Practice → Tools → **🌊 Legato Riffs**, route `#/tool/legato`) for learning hammer-ons and pull-offs from real metal riffs. The riffs are excerpts of real songs, so **none are in the app or the repository**: they come in a **riff pack**, a JSON file the player loads with **📂 Load riff pack**. The pack is checked, then stored in IndexedDB on that device only (key `riffpack`), so it goes into Settings → Back up and comes back with Restore. The list page can replace or remove it.
+
+With a pack loaded, the list page shows the five legato rules and the riffs, filterable by level (Starter, Getting there, Shred). Each riff page has:
+
+1. **What makes it legato**: the move the riff is built on, plus a tuning note for riffs not in E standard.
+2. **Step 1 · The core move**: that move on its own as a loop, in the exercise player.
+3. **Step 2 · The riff**: the excerpt in the exercise player (click, speed trainer, tempo log, and 🎶 Harmony for twin-guitar parts). The player sounds in the riff's tuning.
+4. **How to play it**: fingering and picking, step by step.
+5. **Source**: a link to the tab it was transcribed from, with any caveat (e.g. "the tab gives notes only, so the rhythm is approximate").
+
+**Pack format and checks** (`js/content/riffs.js`): `{ "type": "fret-forge-riff-pack", "version": 1, "name", "riffs": [...] }`, each riff in the built-in tab format plus song details, core move, steps and source. On loading, the app refuses a pack unless every riff passes: required fields, a known tuning, an https source link, tabs that parse into whole bars, a harmony part as long as the riff, **no riff longer than four bars**, and every hammer-on going up and every pull-off going down on the same string as the note before it. The tests run these checks on a made-up pack, and on a real one when `FF_RIFF_PACK=/path/to/pack.json` is set. Pack files are git-ignored (`*riff-pack*.json`).
+
+The tab format gained sextuplets for this (grid 24, shown as 2-beat bars so six notes to a beat fit a phone screen).
+
 ### 5.8 Exercises
 
 There are **45 original exercises** in five categories:
@@ -376,11 +393,12 @@ js/lib/
 js/content/
   lessons.js    8 units / 46 lessons (as data blocks)
   exercises.js  45 original exercises in the tab format below
+  riffs.js      Legato Riffs: riff pack format, checks and on-device storage (no riffs in the code)
   glossary.js   85 Theory Guide terms (interval pages generated from one table)
   scaleguide.js Per-scale breakdown text: parent scale, sound, uses, licks, drone, jam settings
   badges.js     26 badges and their unlock checks
 js/views/       One module per screen (home, session, learn, lesson, theory, practice, exercise,
-                tools: tuner/metronome/jam/scales, tabs, tabadd, song, progress, settings, onboarding)
+                tools: tuner/metronome/jam/scales/legato, tabs, tabadd, song, progress, settings, onboarding)
 js/games/       Six games sharing a common intro/score/results frame
 vendor/alphatab/  Guitar Pro renderer + player, soundfont and music font (loaded only when needed)
 tests/          Node unit tests
@@ -472,6 +490,7 @@ The parser also works out **alternate-picking directions** automatically.
 ## 8. Copyright and privacy
 
 - **No copyrighted songs or tabs are in the repository.** Every riff, exercise and lick was written for this app. Band names only describe a style (e.g. "a Metallica-style gallop").
+- **Riff packs stay on the phone.** Legato Riffs shows riffs from real songs only from a riff pack the player loads; like imported tabs, it is stored only in that phone's browser and never uploaded or committed. Each riff in a pack links the tab it was transcribed from.
 - The player's imported tabs are personal copies. They are stored **only in that phone's browser** and are never uploaded or committed.
 - Third-party code and assets are used under their licences, listed in the README credits: alphaTab (MPL-2.0), the Sonivox soundfont (Apache-2.0), and the Bravura and Oswald fonts (SIL OFL 1.1).
 - The app makes **no network calls** after loading, apart from links the player chooses to open.
@@ -584,6 +603,7 @@ node tools/build-sw.mjs   # after changing any app file: refresh the offline fil
 | — | **Scales & variety:** box positions for every scale (blues and 7-note scales built on the pentatonic box), scale drills and an improvisation workout in the Scale Explorer, rotating warm-ups and scale workouts in the daily session, Shuffle, and tabs/fretboards that fit phone screens without sideways scrolling |
 | — | **Box order:** scale boxes and 3nps positions climb the neck in order and match published charts |
 | — | **Content audit:** every theory claim checked and corrected where wrong or overstated (section 9.3), with content tests |
+| — | **Legato Riffs:** a standalone section for hammer-on and pull-off riffs from real metal songs, each with its core move, the riff, playing notes and a source credit. The riffs load from a riff pack kept on the phone (section 5.7a). Fixed the confirm dialog, which answered "no" even when OK was pressed |
 
 ---
 
@@ -593,7 +613,7 @@ node tools/build-sw.mjs   # after changing any app file: refresh the offline fil
 - Mic detection is single-note only; it can't judge chords or rhythm accuracy.
 - Text-tab playback isn't possible, because pasted ASCII tabs don't contain reliable timing. Only Guitar Pro and MusicXML files play back.
 - Data lives in one browser on one phone. Moving it needs a manual backup and restore, and clearing Chrome's site data deletes it.
-- GitHub Pages needs the repository to be public. That's fine because it holds no personal tabs.
+- GitHub Pages needs the repository to be public. That's fine because it holds no personal tabs or riff packs.
 
 **Ideas**
 - Rhythm-accuracy scoring by detecting note onsets through the mic.

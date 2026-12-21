@@ -85,9 +85,10 @@ export function modal(content, { title, onClose, wide } = {}) {
 }
 
 export function confirmDialog(msg, okLabel = 'OK') {
+  // Answer before closing: closing runs onClose, which answers "no" (the first answer wins).
   return new Promise((res) => {
     const m = modal(
-      h('div', h('p', msg), h('div.row.end', h('button.btn.ghost', { onclick: () => (m.close(), res(false)) }, 'Cancel'), h('button.btn.primary', { onclick: () => (m.close(), res(true)) }, okLabel))),
+      h('div', h('p', msg), h('div.row.end', h('button.btn.ghost', { onclick: () => (m.close(), res(false)) }, 'Cancel'), h('button.btn.primary', { onclick: () => (res(true), m.close()) }, okLabel))),
       { onClose: () => res(false) },
     );
   });

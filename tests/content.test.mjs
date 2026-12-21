@@ -233,3 +233,39 @@ test('the Jam Room only says the scale fits every chord when it does', async () 
     assert.equal(soloHelpText(id).includes('fit every chord'), fits, id);
   }
 });
+
+// An original, made-up riff in the riff pack format (real riff packs stay on the phone, not in the repo).
+const testRiff = () => ({
+  id: 'test-riff', song: 'Test Riff', artist: 'Fret Forge', year: 2026, part: 'Main riff', level: 1,
+  moves: ['Hammer-ons'], tuning: 'std', grid: 16, bpm: [60, 120],
+  tab: '6:0 6:2h 6:3h 6:2p ' + Array(12).fill('6:0').join(' '),
+  core: { text: 'Hammer from the open string.', tab: Array(8).fill('6:0 6:2h').join(' ') },
+  about: 'A test.', steps: ['Play it.'], source: { name: 'nowhere', url: 'https://example.com/tab' },
+});
+const testPack = (...riffs) => ({ type: 'fret-forge-riff-pack', version: 1, name: 'Test', riffs: riffs.length ? riffs : [testRiff()] });
+
+test('riff packs: a good pack passes and every kind of mistake is caught', async () => {
+  const { checkPack, checkRiff } = await import('../js/content/riffs.js');
+  assert.deepEqual(checkPack(testPack()).problems, []);
+  const broken = (change) => checkRiff(Object.assign(testRiff(), change)).join(' ');
+  assert.match(broken({ tab: '6:2 6:0h ' + Array(14).fill('-').join(' ') }), /hammer-on must go up/);
+  assert.match(broken({ tab: '6:0 6:2p ' + Array(14).fill('-').join(' ') }), /pull-off must go down/);
+  assert.match(broken({ tab: '6:0 5:2h ' + Array(14).fill('-').join(' ') }), /same string/);
+  assert.match(broken({ tab: Array(5).fill(Array(16).fill('6:0').join(' ')).join(' | ') }), /longer than 4 bars/);
+  assert.match(broken({ tab: '6:0 6:0' }), /expected 16/);
+  assert.match(broken({ harmony: Array(2).fill(Array(16).fill('5:0').join(' ')).join(' | ') }), /harmony is not as long/);
+  assert.match(broken({ tuning: 'banjo' }), /unknown tuning/);
+  assert.match(broken({ source: { name: 'x', url: 'javascript:alert(1)' } }), /https link/);
+  assert.match(broken({ id: 'Bad Id!' }), /id must be/);
+  assert.match(checkPack(testPack(testRiff(), testRiff())).problems.join(' '), /used twice/);
+  assert.match(checkPack({ riffs: [] }).problems.join(' '), /not a Fret Forge riff pack/);
+});
+
+// Check a real riff pack too:  FF_RIFF_PACK=/path/to/fret-forge-riff-pack.json node --test tests/*.test.mjs
+test('the riff pack named by FF_RIFF_PACK passes every check', { skip: !process.env.FF_RIFF_PACK && 'set FF_RIFF_PACK to check a pack' }, async () => {
+  const { readFileSync } = await import('node:fs');
+  const { checkPack } = await import('../js/content/riffs.js');
+  const res = checkPack(JSON.parse(readFileSync(process.env.FF_RIFF_PACK, 'utf8')));
+  assert.deepEqual(res.problems, []);
+  assert.ok(res.riffs.length > 0);
+});

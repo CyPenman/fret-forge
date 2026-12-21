@@ -1,3 +1,6 @@
 node_modules/
 .DS_Store
 *.log
+
+# Riff packs hold excerpts of real songs: they live on the phone, never in this repository
+*riff-pack*.json

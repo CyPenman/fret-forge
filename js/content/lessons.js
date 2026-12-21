@@ -381,6 +381,7 @@ export const LESSONS = [
       { t: 'ex', id: 'legato-box1' },
       { t: 'ex', id: 'finger-trills' },
       { t: 'tip', text: 'The goal: hammer-ons and pull-offs as loud as picked notes. Record yourself and listen back.' },
+      { t: 'tip', text: 'Hear it in real songs: [Legato Riffs](#/tool/legato) breaks famous metal riffs down into their hammer-ons and pull-offs (load your riff pack there first).' },
     ],
   },
   {
@@ -511,6 +512,7 @@ export const LESSONS = [
       { t: 'p', text: 'Three notes per string with only the first one picked. [[legato|Legato]] players get speed from their fretting hand, and it trains strength and accuracy in the hand that frets.' },
       { t: 'ex', id: 'legato-rolls' },
       { t: 'tip', text: '[[muting|Muting]] is everything in legato: the picking palm mutes the lower strings, the fretting index finger lies lightly across the higher ones.' },
+      { t: 'tip', text: 'Next, take it into real solos: the Shred level of [Legato Riffs](#/tool/legato) has pull-off licks from famous metal solos.' },
     ],
   },
   {
