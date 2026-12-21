@@ -234,31 +234,43 @@ test('the Jam Room only says the scale fits every chord when it does', async () 
   }
 });
 
-// An original, made-up riff in the riff pack format (real riff packs stay on the phone, not in the repo).
-const testRiff = () => ({
-  id: 'test-riff', song: 'Test Riff', artist: 'Fret Forge', year: 2026, part: 'Main riff', level: 1,
-  moves: ['Hammer-ons'], tuning: 'std', grid: 16, bpm: [60, 120],
+// An original, made-up song in the riff pack format (real riff packs stay on the phone, not in the repo).
+const bar16 = (t) => Array(16).fill(t).join(' ');
+const testSection = () => ({
+  id: 'verse', name: 'Verse riff', level: 1, techniques: ['legato'], grid: 16,
   tab: '6:0 6:2h 6:3h 6:2p ' + Array(12).fill('6:0').join(' '),
+  text: 'A test.', steps: ['Play it.'],
   core: { text: 'Hammer from the open string.', tab: Array(8).fill('6:0 6:2h').join(' ') },
-  about: 'A test.', steps: ['Play it.'], source: { name: 'nowhere', url: 'https://example.com/tab' },
 });
-const testPack = (...riffs) => ({ type: 'fret-forge-riff-pack', version: 1, name: 'Test', riffs: riffs.length ? riffs : [testRiff()] });
+const testSong = () => ({
+  id: 'test-song', title: 'Test Song', artist: 'Fret Forge', band: 'test-band', year: 2026, tuning: 'std', bpm: 120,
+  about: 'A test.', source: { name: 'nowhere', url: 'https://example.com/tab' }, sections: [testSection()],
+});
+const testBand = () => ({ id: 'test-band', name: 'Test Band', about: 'A test.', scales: [{ key: 'E', scale: 'minor', why: 'test' }] });
+const testPack = (...songs) => ({ type: 'fret-forge-riff-pack', version: 2, name: 'Test', bands: [testBand()], songs: songs.length ? songs : [testSong()] });
 
 test('riff packs: a good pack passes and every kind of mistake is caught', async () => {
-  const { checkPack, checkRiff } = await import('../js/content/riffs.js');
+  const { checkPack, checkSong, MAX_BARS } = await import('../js/content/riffs.js');
   assert.deepEqual(checkPack(testPack()).problems, []);
-  const broken = (change) => checkRiff(Object.assign(testRiff(), change)).join(' ');
+  const bands = new Set(['test-band']);
+  const broken = (change) => checkSong({ ...testSong(), sections: [Object.assign(testSection(), change)] }, bands).join(' ');
   assert.match(broken({ tab: '6:2 6:0h ' + Array(14).fill('-').join(' ') }), /hammer-on must go up/);
   assert.match(broken({ tab: '6:0 6:2p ' + Array(14).fill('-').join(' ') }), /pull-off must go down/);
   assert.match(broken({ tab: '6:0 5:2h ' + Array(14).fill('-').join(' ') }), /same string/);
-  assert.match(broken({ tab: Array(5).fill(Array(16).fill('6:0').join(' ')).join(' | ') }), /longer than 4 bars/);
+  assert.equal(broken({ tab: Array(MAX_BARS).fill(bar16('6:0')).join(' | ') }), '', 'a whole song section fits');
+  assert.match(broken({ tab: Array(MAX_BARS + 1).fill(bar16('6:0')).join(' | ') }), /longer than 32 bars/);
   assert.match(broken({ tab: '6:0 6:0' }), /expected 16/);
-  assert.match(broken({ harmony: Array(2).fill(Array(16).fill('5:0').join(' ')).join(' | ') }), /harmony is not as long/);
-  assert.match(broken({ tuning: 'banjo' }), /unknown tuning/);
-  assert.match(broken({ source: { name: 'x', url: 'javascript:alert(1)' } }), /https link/);
-  assert.match(broken({ id: 'Bad Id!' }), /id must be/);
-  assert.match(checkPack(testPack(testRiff(), testRiff())).problems.join(' '), /used twice/);
-  assert.match(checkPack({ riffs: [] }).problems.join(' '), /not a Fret Forge riff pack/);
+  assert.match(broken({ harmony: [bar16('5:0'), bar16('5:0')].join(' | ') }), /harmony is not as long/);
+  assert.match(broken({ techniques: ['yodelling'] }), /techniques must come from/);
+  assert.match(checkSong({ ...testSong(), sections: [testSection(), testSection()] }, bands).join(' '), /section id is used twice/);
+  assert.match(checkSong({ ...testSong(), tuning: 'banjo' }, bands).join(' '), /unknown tuning/);
+  assert.match(checkSong({ ...testSong(), source: { name: 'x', url: 'javascript:alert(1)' } }, bands).join(' '), /https link/);
+  assert.match(checkSong({ ...testSong(), band: 'nobody' }, bands).join(' '), /not in the pack/);
+  assert.match(checkSong({ ...testSong(), id: 'Bad Id!' }, bands).join(' '), /id must be/);
+  assert.match(checkPack(testPack(testSong(), testSong())).problems.join(' '), /used twice/);
+  assert.match(checkPack({ ...testPack(), bands: [{ ...testBand(), scales: [{ key: 'H', scale: 'minor', why: 'x' }] }] }).problems.join(' '), /scale/);
+  assert.match(checkPack({ ...testPack(), version: 1 }).problems.join(' '), /format 1/);
+  assert.match(checkPack({ songs: [] }).problems.join(' '), /not a Fret Forge riff pack/);
 });
 
 // Check a real riff pack too:  FF_RIFF_PACK=/path/to/fret-forge-riff-pack.json node --test tests/*.test.mjs
@@ -267,5 +279,5 @@ test('the riff pack named by FF_RIFF_PACK passes every check', { skip: !process.
   const { checkPack } = await import('../js/content/riffs.js');
   const res = checkPack(JSON.parse(readFileSync(process.env.FF_RIFF_PACK, 'utf8')));
   assert.deepEqual(res.problems, []);
-  assert.ok(res.riffs.length > 0);
+  assert.ok(res.songs.length > 0);
 });

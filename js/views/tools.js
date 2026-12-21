@@ -5,7 +5,8 @@ const TOOLS = {
   metronome: () => import('./tool-metronome.js'),
   jam: () => import('./tool-jam.js'),
   scales: () => import('./tool-scales.js'),
-  legato: () => import('./tool-legato.js'),
+  riffs: () => import('./tool-riffs.js'),
+  legato: () => import('./tool-riffs.js'),
 };
 
 export async function render(root, ctx) {

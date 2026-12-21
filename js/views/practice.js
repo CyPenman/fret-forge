@@ -27,7 +27,7 @@ export function render(root) {
     ['#/tool/metronome', '⏱', 'Speed Trainer', 'Metronome with auto tempo ramp'],
     ['#/tool/jam', '🥁', 'Jam Room', 'Backing loops in any key'],
     ['#/tool/scales', '🗺', 'Scale Explorer', 'Every scale broken down, across the neck'],
-    ['#/tool/legato', '🌊', 'Legato Riffs', 'Hammer-ons & pull-offs from metal songs'],
+    ['#/tool/riffs', '🤘', 'Song Riffs', 'Riffs, licks & solos from your bands, part by part'],
     ['#/theory', '📖', 'Theory Guide', 'Every term explained, with sounds'],
   ];
   root.appendChild(h('div.tool-grid', tools.map(([href, ico, t, d]) => h('a.tool', { href }, h('span.ico', ico), h('b', t), h('small.muted', d)))));
