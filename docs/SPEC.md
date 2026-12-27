@@ -131,7 +131,8 @@ How each slot gets filled:
 - **Exercise choice.** Only unlocked exercises are used. Each one gets a score: days since it was last practised (up to 14), +4 if it belongs to the lesson currently being studied, plus a little randomness seeded by the date. The highest score wins. The same day and length always give the same plan, unless the player taps **🔀 Shuffle** on Home to re-roll it. Finishing a session block (30 seconds or more) counts as practising that exercise, even if its tab was never played, so the next day's plan moves on.
 - **Warm-up rotation.** The warm-up cycles daily through three kinds: a classic warm-up from the library; a **finger workout**, which uses one of 14 finger orders (1-3-2-4, 2-4-1-3…) at a random fret, played straight, as a diagonal climb, or with string skipping; and a **scale warm-up** (see below).
 - **Scale workouts.** Every other day the Lead slot is a generated scale drill instead of a fixed exercise. Each drill uses a key, a scale the player has reached on the learning path, a box and a pattern (see 5.7). The block also shows one rule from the improvisation workout, with links to the Jam Room and the shape. The Practice tab shows a separate *Today's scale workout* that opens in the Scale Explorer.
-- **Songs.** On alternate days, with at least 15 minutes, the Riffs slot becomes **Your songs** and picks the song that has gone longest without practice.
+- **Song time.** On alternate days, with at least 15 minutes, the Riffs slot becomes song time; the 60-minute session's song slot is song time every day. Song time is a part from the riff pack (**Song Riffs**, see 5.7a) or one of your own tabs (**Your songs**, the one that has gone longest without practice). With both, it goes to whichever you practised longer ago, and a second song slot on the same day goes to the other one.
+- **Which Song Riffs part** (`pickRiffPart`). Each part gets a score: a part you have started but not yet got up to its goal tempo scores 5 + days since you last played it (up to 14), so it keeps coming back, longest-waiting first; a new part scores 4 − 1.5 per level above Starter, +4 if the part before it in the same song has been played (carry on through a song you're learning), +1 if it opens a song; a part already at its goal tempo scores days ÷ 2 (review now and then). Parts in a tuning with different string gaps from yours (Drop D when you play in standard) lose 8, so you aren't asked to retune mid-session unless nothing else is left; E♭ or D standard parts count as playable in standard (same frets, different key). A little seeded randomness breaks ties. The block shows the part in the exercise player, a tuning note when the part's tuning differs from yours, how to play it, and a link to its song page (core move, tips, band).
 - **Game.** The game slot picks the least-played game, apart from the mic-based one.
 - **Full length guaranteed.** When few exercises are unlocked, early on, an exercise may repeat (never twice in a row). The session always fills the chosen length.
 
@@ -250,7 +251,7 @@ Each scale has a full breakdown:
 
 ### 5.7a Song Riffs
 
-A standalone section (Practice → Tools → **🤘 Song Riffs**, route `#/tool/riffs`; the earlier `#/tool/legato` still works) for learning parts of real songs by the bands the player likes. The songs are excerpts of real songs, so **none are in the app or the repository**: they come in a **riff pack**, a JSON file the player loads with **📂 Load riff pack**. The pack is checked, then stored in IndexedDB on that device only (key `riffpack`), so it goes into Settings → Back up and comes back with Restore. The list page can replace or remove it.
+A standalone section (Practice → Tools → **🤘 Song Riffs**, route `#/tool/riffs`; the earlier `#/tool/legato` still works) for learning parts of real songs by the bands the player likes. The songs are excerpts of real songs, so **none are in the app or the repository**: they come in a **riff pack**, a JSON file the player loads with **📂 Load riff pack**. The pack is checked, then stored in IndexedDB on that device only (key `riffpack`), so it goes into Settings → Back up and comes back with Restore. The list page can replace or remove it. Once read, the pack is kept in memory for the visit, so the daily session (built synchronously) can include its parts; Home and the session read it before planning.
 
 - **List page:** filter by band, technique (hammer-ons & pull-offs, palm muting, downpicking, gallops, octaves/double stops, harmony and so on) and level (Starter, Getting there, Shred). Songs are grouped by band; each shows its parts and how many have a logged tempo.
 - **Band page** (choose a band): who they are and their guitar style, the tunings and techniques in the player's songs (worked out from the pack), scales to know (each opens the Scale Explorer), tone, practice tips, and the three easiest parts to start with.
@@ -278,6 +279,7 @@ The exercise player offers:
 - **▶ Play** with toggles for **🥁 Click**, **🎸 Guitar**, **🎶 Harmony** (twin-lead exercises) and **🔁 Loop**. Turn the guitar off to play along to the click only.
 - **✂ Bars** (on anything longer than one bar): loop just the bars you choose, e.g. the one hard bar of a 32-bar song part. The other bars are greyed out, and a note held past the last chosen bar stops at the loop point. Tempo records are for the whole exercise or part, so **✓ Played it clean** is off until every bar is back in
 - **📈 Speed up** (the speed trainer): adds 2 BPM every 4 bars played (every loop for loops of 4 bars or more), so a one-bar loop doesn't race ahead
+- tempo buttons **−20 −5 − + +5 +20** (60 → 160 BPM is five taps), the same on the Speed Trainer, Jam Room and song metronome. On narrow screens they wrap under ▶ rather than being cut off
 - the suggested tempo is 5 BPM below your best
 - **"✓ Played it clean"** logs a tempo; a new best gives XP and counts towards the speed badges
 - a tempo history sparkline, tips, and a "How to read this tab" link
@@ -505,7 +507,7 @@ The parser also works out **alternate-picking directions** automatically.
 
 ### 9.1 Unit tests
 
-Run with `npm test`, which is `node --test tests/*.test.mjs`. There are 40 tests, all passing (one is skipped unless a real riff pack is named). Tests 1–26 are in `tests/core.test.mjs`:
+Run with `npm test`, which is `node --test tests/*.test.mjs`. There are 41 tests, all passing (one is skipped unless a real riff pack is named). Tests 1–27 are in `tests/core.test.mjs`:
 
 1. Fretboard maths in standard tuning
 2. A minor pentatonic box 1 sits at the 5th fret
@@ -533,23 +535,24 @@ Run with `npm test`, which is `node --test tests/*.test.mjs`. There are 40 tests
 24. The improv step slides into a neighbouring box that is actually on the neck
 25. The player can loop just some bars, and a held note stops at the end of the loop
 26. The fretboard games remember each note: three quick right answers make it known, a miss knocks it back, slow answers never count as known, weak notes are asked more than new ones and new more than known, and notes not asked for weeks come back up
+27. The daily session brings in Song Riffs parts: the start of an easy song first, then the next part of it, started parts longest-waiting first, parts at their goal tempo left for later, no part that needs retuning; song time every other day, every day in the 60-minute slot, split between the riff pack and your own tabs, and the plan still fills the time
 
-Tests 27–40 are in `tests/content.test.mjs`. They check the facts the teaching content states, using the app's own fretboard maths:
+Tests 28–41 are in `tests/content.test.mjs`. They check the facts the teaching content states, using the app's own fretboard maths:
 
-27. Every hand-written diagram dot is labelled with the note or interval really at that string and fret, and only roots are red
-28. Every lesson quiz has one valid answer, distinct options and an explanation (no option is another name for the answer)
-29. Box captions give the frets the diagram draws, and match the Scale Explorer's boxes
-30. Stated root strings and landmark frets (e.g. "C at 8 on the low E string") are right
-31. Interval and scale-formula tables match the fret counts
-32. Roman numeral tables name the right chords in A and E minor
-33. Chords are spelled by letter (F minor = F A♭ C, not F G♯ C)
-34. Theory Quiz questions have exactly one right answer
-35. Exercises use the notes their tips say (scales, twin-lead 3rds, arpeggio chords, the moving 3rd)
-36. Economy picking only repeats a stroke when it sweeps onto the next string
-37. The outside/inside picking exercise matches Guitar World's definition
-38. The Jam Room only says the scale fits every chord when it does
-39. Riff packs: a good pack passes and every kind of mistake is caught
-40. The riff pack named by `FF_RIFF_PACK` passes every check (skipped otherwise)
+28. Every hand-written diagram dot is labelled with the note or interval really at that string and fret, and only roots are red
+29. Every lesson quiz has one valid answer, distinct options and an explanation (no option is another name for the answer)
+30. Box captions give the frets the diagram draws, and match the Scale Explorer's boxes
+31. Stated root strings and landmark frets (e.g. "C at 8 on the low E string") are right
+32. Interval and scale-formula tables match the fret counts
+33. Roman numeral tables name the right chords in A and E minor
+34. Chords are spelled by letter (F minor = F A♭ C, not F G♯ C)
+35. Theory Quiz questions have exactly one right answer
+36. Exercises use the notes their tips say (scales, twin-lead 3rds, arpeggio chords, the moving 3rd)
+37. Economy picking only repeats a stroke when it sweeps onto the next string
+38. The outside/inside picking exercise matches Guitar World's definition
+39. The Jam Room only says the scale fits every chord when it does
+40. Riff packs: a good pack passes and every kind of mistake is caught
+41. The riff pack named by `FF_RIFF_PACK` passes every check (skipped otherwise)
 
 ### 9.2 Browser tests
 
@@ -617,6 +620,7 @@ node tools/build-sw.mjs   # after changing any app file: refresh the offline fil
 | — | **Content audit:** every theory claim checked and corrected where wrong or overstated (section 9.3), with content tests |
 | — | **Song Riffs:** a standalone section for parts of real songs by the player's favourite bands (intro, verse, chorus, solo...), with band profiles, filters by band, technique and level, core moves, harmony parts and source credits. The songs load from a riff pack kept on the phone (section 5.7a). Fixed the confirm dialog, which answered "no" even when OK was pressed |
 | — | **Practice that targets what you can't play yet:** ✂ Bars loops just the bars you choose in any exercise or song part; tap a note in the tab to hear it; the speed trainer goes up per 4 bars rather than per loop; Note Finder and Name That Note ask the notes you miss or answer slowly more often, with a fretboard map of what you know, and Name That Note shows the right answer after a miss. Fixed "null" on the game intros |
+| — | **Song Riffs in the daily session:** song time brings in a riff pack part (started parts first, then the next part of a song, no retuning mid-session), shared with your own tabs. Tempo buttons gain ±20 |
 
 ---
 

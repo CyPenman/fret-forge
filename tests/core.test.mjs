@@ -387,3 +387,68 @@ test('fretboard games remember each note and ask the weak ones more often', () =
   assert.equal(fm.weightedPick(items, (x) => wt[x], () => 0.99), 'c');
   store.state.fretNotes = {};
 });
+
+test('the daily session brings in Song Riffs parts: started ones first, then the next part, no retuning', async () => {
+  const riffs = await import('../js/content/riffs.js');
+  const session = await import('../js/lib/session.js');
+  const bar = (t) => Array(16).fill(t).join(' ');
+  const sec = (id, level) => ({ id, name: id, level, techniques: ['palm-muting'], grid: 16, tab: bar('6:0m'), text: 'A made-up part.' });
+  const song = (id, tuning, secs) => ({ id, title: id, artist: 'Fret Forge', year: 2026, tuning, bpm: 120, about: 'A test.', source: { name: 'nowhere', url: 'https://example.com/tab' }, sections: secs });
+  riffs.setCachedPack({ type: 'fret-forge-riff-pack', version: 2, name: 'Test', bands: [], songs: [
+    song('drop', 'dropD', [sec('intro', 1)]),
+    song('one', 'std', [sec('intro', 1), sec('verse', 1), sec('solo', 3)]),
+    song('two', 'eb', [sec('intro', 2)]),
+  ] });
+  const id = (s, p) => `song-${s}-${p}`;
+  const day = 86400000;
+  const saved = { tuning: store.state.settings.tuning, songs: store.state.songs, now: Date.now };
+  try {
+    store.state.settings.tuning = 'std';
+    store.state.exercises = {};
+    const parts = session.riffParts(riffs.cachedPack());
+    const pick = () => session.pickRiffPart(parts, () => 0.5).ex.id;
+    assert.ok(session.sameShape('eb', 'std') && session.sameShape('dropD', 'dropC') && !session.sameShape('dropD', 'std'));
+    // nothing practised yet: the start of an easy song, not the one that needs Drop D
+    assert.equal(pick(), id('one', 'intro'));
+    // after the intro, the next new part is the next part of that song
+    store.state.exercises[id('one', 'intro')] = { bestBpm: 0, count: 1, history: [], lastAt: Date.now() };
+    assert.equal(pick(), id('one', 'verse'));
+    // parts you have started come back, longest-waiting first
+    store.state.exercises[id('one', 'intro')].lastAt = Date.now() - 3 * day;
+    store.state.exercises[id('one', 'verse')] = { bestBpm: 0, count: 1, history: [], lastAt: Date.now() };
+    assert.equal(pick(), id('one', 'intro'));
+    // ...unless they are already at the goal tempo (the record's)
+    store.state.exercises[id('one', 'intro')].bestBpm = 120;
+    assert.equal(pick(), id('one', 'verse'));
+    // play in Drop D, and the Drop D song comes first
+    store.state.settings.tuning = 'dropD';
+    assert.equal(pick(), id('drop', 'intro'));
+    store.state.settings.tuning = 'std';
+
+    // In the plan: song time every other day (the Riffs slot), every day in the 60-minute slot.
+    store.state.exercises = {};
+    store.state.songs = [{ id: 'tab1', title: 'My Tab', status: 'learning', sections: [], lastPracticed: 0 }];
+    const odd = 20001 * day + 3600000;
+    Date.now = () => odd;
+    const twenty = session.buildSession(20, '');
+    assert.equal(twenty.reduce((a, b) => a + b.minutes, 0), 20);
+    const riffBlock = twenty.find((b) => b.riff);
+    assert.ok(riffBlock, 'a Song Riffs part on a song day');
+    assert.equal(riffBlock.label, 'Song Riffs');
+    assert.equal(riffBlock.exId, id('one', 'intro'));
+    // 60 minutes has two song slots: one goes to the riff pack, the other to your own tab
+    const sixty = session.buildSession(60, '');
+    assert.equal(sixty.filter((b) => b.riff).length, 1);
+    assert.equal(sixty.filter((b) => b.kind === 'song').length, 1);
+    assert.equal(sixty.reduce((a, b) => a + b.minutes, 0), 60);
+    // the other days the Riffs slot stays an exercise
+    Date.now = () => odd + day;
+    assert.ok(!session.buildSession(20, '').some((b) => b.riff || b.kind === 'song'));
+  } finally {
+    Date.now = saved.now;
+    store.state.settings.tuning = saved.tuning;
+    store.state.songs = saved.songs;
+    store.state.exercises = {};
+    riffs.setCachedPack(null);
+  }
+});

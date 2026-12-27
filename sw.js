@@ -1,6 +1,6 @@
 // Service worker: makes Fret Forge work offline. App files are precached; the large
 // Guitar Pro viewer (vendor/alphatab) is cached the first time you open a Guitar Pro file.
-const VERSION = '5d1064db48';
+const VERSION = 'd70d8ba069';
 const CACHE = 'fretforge-' + VERSION;
 const RUNTIME = 'fretforge-runtime';
 

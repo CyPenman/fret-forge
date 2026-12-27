@@ -151,9 +151,10 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
 .pbar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 99px; transition: width 0.4s; }
 .pbar.thin { height: 5px; }
 
-.stepper { display: flex; align-items: center; gap: 6px; justify-content: center; }
-.stepper-mid { min-width: 74px; text-align: center; }
-.stepper-val { font-family: var(--head); font-size: 1.9rem; font-weight: 700; line-height: 1; display: block; font-variant-numeric: tabular-nums; }
+.stepper { display: flex; align-items: center; gap: 4px; justify-content: center; }
+.stepper .btn.sm { padding: 6px 8px; min-width: 34px; }
+.stepper-mid { min-width: 60px; text-align: center; }
+.stepper-val { font-family: var(--head); font-size: 1.75rem; font-weight: 700; line-height: 1; display: block; font-variant-numeric: tabular-nums; }
 .stepper-mid small { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; }
 
 .list-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; color: var(--text); text-decoration: none; }
@@ -236,11 +237,11 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
 .player-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .countin { font-family: var(--head); font-size: 1.6rem; color: var(--accent); min-width: 28px; text-align: center; }
 .countin:empty { min-width: 0; }
-.player-bar .grow { min-width: 0; }
+.player-bar .grow { min-width: min-content; } /* too narrow for the BPM buttons? they wrap under ▶ instead of being cut off */
 @media (max-width: 380px) {
   .stepper { gap: 3px; }
-  .stepper .btn.sm { padding: 6px 7px; min-width: 0; }
-  .stepper-mid { min-width: 52px; }
+  .stepper .btn.sm { padding: 6px 6px; min-width: 30px; }
+  .stepper-mid { min-width: 50px; }
   .stepper-val { font-size: 1.5rem; }
 }
 

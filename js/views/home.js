@@ -3,6 +3,7 @@ import * as store from '../lib/store.js';
 import { buildSession, SESSION_LENGTHS, nextLessons, dailyChallenge, reshuffleSession } from '../lib/session.js';
 import { UNITS } from '../content/lessons.js';
 import { active } from '../lib/active.js';
+import { loadPack } from '../content/riffs.js';
 
 function greeting() {
   const hr = new Date().getHours();
@@ -11,7 +12,8 @@ function greeting() {
   return n ? `${part}, ${n}` : part;
 }
 
-export function render(root) {
+export async function render(root) {
+  await loadPack(); // so the plan below can include a part from your riff pack
   const st = store.streakInfo();
   const s = store.settings();
   let mins = s.sessionMinutes || 20;
@@ -32,7 +34,7 @@ export function render(root) {
     preview.innerHTML = '';
     const blocks = buildSession(mins);
     for (const b of blocks) {
-      preview.appendChild(h('div.bl', h('span', b.kind === 'game' ? '🧠' : b.kind === 'song' ? '📝' : HAND_ICON[b.hand] || '🎸'), h('span', h('b', b.label), ' · ', h('span.muted', b.title)), h('span.m', `${b.minutes}m`)));
+      preview.appendChild(h('div.bl', h('span', b.kind === 'game' ? '🧠' : b.kind === 'song' ? '📝' : b.riff ? '🎵' : HAND_ICON[b.hand] || '🎸'), h('span', h('b', b.label), ' · ', h('span.muted', b.title)), h('span.m', `${b.minutes}m`)));
     }
     durRow.querySelectorAll('button').forEach((x) => x.classList.toggle('on', +x.dataset.m === mins));
   };

@@ -151,20 +151,24 @@ export function select(options, value, onChange) {
   return s;
 }
 
-export function stepper(value, { min = 30, max = 300, step = 1, big = 5, onChange, label = 'BPM' }) {
+/** −huge −big − [value] + +big +huge. With 1, 5 and 20, 60 → 160 BPM is five taps. */
+export function stepper(value, { min = 30, max = 300, step = 1, big = 5, huge = 20, onChange, label = 'BPM' }) {
   const num = h('span.stepper-val', String(value));
   const set = (v) => {
     value = Math.max(min, Math.min(max, v));
     num.textContent = String(value);
     onChange && onChange(value);
   };
+  const btn = (d, text) => h('button.btn.sm', { type: 'button', onclick: () => set(value + d), 'aria-label': `${d < 0 ? 'minus' : 'plus'} ${Math.abs(d)}` }, text);
   const el = h(
     'div.stepper',
-    h('button.btn.sm', { type: 'button', onclick: () => set(value - big), 'aria-label': `minus ${big}` }, `−${big}`),
-    h('button.btn.sm', { type: 'button', onclick: () => set(value - step), 'aria-label': `minus ${step}` }, '−'),
+    huge ? btn(-huge, `−${huge}`) : null,
+    btn(-big, `−${big}`),
+    btn(-step, '−'),
     h('div.stepper-mid', num, h('small', label)),
-    h('button.btn.sm', { type: 'button', onclick: () => set(value + step), 'aria-label': `plus ${step}` }, '+'),
-    h('button.btn.sm', { type: 'button', onclick: () => set(value + big), 'aria-label': `plus ${big}` }, `+${big}`),
+    btn(step, '+'),
+    btn(big, `+${big}`),
+    huge ? btn(huge, `+${huge}`) : null,
   );
   el.set = (v) => {
     value = v;

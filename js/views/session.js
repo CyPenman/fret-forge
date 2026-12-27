@@ -1,9 +1,10 @@
-import { h, clear, fmtTime, fmtMinutes, handChip, celebrate, toast, keepAwake, progressBar, confirmDialog, mdEl } from '../lib/ui.js';
+import { h, clear, fmtTime, fmtMinutes, handChip, celebrate, toast, keepAwake, progressBar, confirmDialog, mdEl, md } from '../lib/ui.js';
 import * as store from '../lib/store.js';
-import { buildSession } from '../lib/session.js';
+import { buildSession, sameShape } from '../lib/session.js';
+import { loadPack, cachedPack } from '../content/riffs.js';
 import { improvSteps } from '../content/improv.js';
 import { neighbourMove } from '../lib/drills.js';
-import { chordTones, INTERVAL_SHORT, SCALES, prettyNote } from '../lib/theory.js';
+import { chordTones, INTERVAL_SHORT, SCALES, prettyNote, TUNINGS } from '../lib/theory.js';
 import { active, setActiveSession, blockElapsed, blockRemaining } from '../lib/active.js';
 import { exerciseCard } from './components.js';
 import { mountGame } from '../games/index.js';
@@ -25,8 +26,11 @@ function newSession() {
   };
 }
 
-export function render(root) {
-  if (!active.session) setActiveSession(newSession());
+export async function render(root) {
+  if (!active.session) {
+    await loadPack(); // so today's plan can include a Song Riffs part, as the Home preview showed
+    if (!active.session) setActiveSession(newSession());
+  }
   const s = active.session;
   if (store.settings().keepAwake) keepAwake(true);
   let current = null;
@@ -146,7 +150,8 @@ export function render(root) {
     if (b.kind === 'exercise') {
       current = exerciseCard(b.ex || b.exId, { inSession: true, titleLink: false });
       content.appendChild(current.el);
-      content.appendChild(h('p.muted', { style: { fontSize: '0.85rem' } }, 'Start slow. When it is clean three times in a row, nudge the tempo up and log it. Use 📈 Speed up to let the app raise the tempo every loop.'));
+      content.appendChild(h('p.muted', { style: { fontSize: '0.85rem' } }, 'Start slow. When it is clean three times in a row, nudge the tempo up and log it. Use 📈 Speed up to let the app raise the tempo as you go, and ✂ Bars to loop a bar you keep fumbling.'));
+      if (b.riff) content.appendChild(riffCard(b));
       const d = b.ex && b.ex.drill;
       if (d && b.improv) {
         // one improvising rule per day, using the same key and box as the drill
@@ -195,4 +200,27 @@ export function render(root) {
     if (current) current.destroy();
     keepAwake(false);
   };
+}
+
+/** Song Riffs block: tuning, how to play the part, and the way to its song page (core move, band tips). */
+function riffCard(b) {
+  const pack = cachedPack();
+  const song = pack && pack.songs.find((x) => x.id === b.riff.songId);
+  const sec = song && song.sections.find((x) => x.id === b.riff.partId);
+  const mine = store.settings().tuning || 'std';
+  const t = b.riff.tuning;
+  let tuning = null;
+  if (t !== mine) {
+    tuning = sameShape(t, mine)
+      ? `🎚 Recorded in ${TUNINGS[t].name}. It uses the same frets in your ${TUNINGS[mine].name}, so no need to retune (the player sounds in ${TUNINGS[t].name}).`
+      : `🎚 This part is in ${TUNINGS[t].name}: retune before you start (the 🎚 Tuner has it).`;
+  }
+  return h('div.card',
+    h('div.stat-label', '🤘 From your riff pack'),
+    tuning ? h('div.tip', tuning) : null,
+    sec && sec.steps && sec.steps.length ? h('details', h('summary', h('b', '🖐 How to play it')), h('ol.improv-steps', sec.steps.map((x) => h('li', { html: md(x) })))) : null,
+    sec && sec.core ? mdEl('p.muted', sec.core.title ? `Struggling? Drill its core move, **${sec.core.title}**, on the song page first.` : 'Struggling? Drill its core move on its own on the song page first.') : null,
+    h('a.btn.primary.block', { href: `#/tool/riffs?song=${encodeURIComponent(b.riff.songId)}&part=${encodeURIComponent(b.riff.partId)}` }, '🤘 Open the song page'),
+    h('p.muted', { style: { fontSize: '0.8rem', marginTop: '8px' } }, 'The session timer keeps running — tap the orange bar to come back.'),
+  );
 }

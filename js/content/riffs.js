@@ -221,8 +221,31 @@ export function checkPack(data) {
   return { pack: data, bands, songs: data.songs, problems };
 }
 
+// The pack, kept in memory once read, so the daily session (built synchronously) can use it.
+// undefined = not read from the device yet; null = no pack.
+let cache;
+
+/** The pack if it has already been read this visit, else null. loadPack() reads it. */
+export const cachedPack = () => cache || null;
+
+/** Use this pack without the device storage (for tests); null = no pack. */
+export function setCachedPack(data) {
+  if (data === null) {
+    cache = null;
+    return;
+  }
+  const res = checkPack(data);
+  if (res.problems.length) throw new Error(res.problems[0]);
+  cache = { name: data.name || 'Riff pack', bands: res.bands, songs: res.songs };
+}
+
 /** The pack stored on this device, or null. */
 export async function loadPack() {
+  if (cache === undefined) cache = await readPack();
+  return cache;
+}
+
+async function readPack() {
   let raw;
   try {
     raw = await idbGet(PACK_KEY);
@@ -254,7 +277,11 @@ export async function savePack(text) {
     throw new Error(res.problems.slice(0, 3).join('; ') + more);
   }
   await idbSet(PACK_KEY, JSON.stringify({ loadedAt: new Date().toISOString().slice(0, 10), pack: data }));
+  cache = undefined; // read it back next time
   return { songs: res.songs.length, sections: res.songs.reduce((a, s) => a + s.sections.length, 0) };
 }
 
-export const removePack = () => idbDel(PACK_KEY);
+export async function removePack() {
+  await idbDel(PACK_KEY);
+  cache = null;
+}

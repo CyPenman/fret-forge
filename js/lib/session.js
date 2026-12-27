@@ -3,6 +3,8 @@ import { UNITS, LESSONS, lessonsInUnit, lessonExercises } from '../content/lesso
 import { EXERCISES, EX_BY_ID } from '../content/exercises.js';
 import { state, lessonDone, handBalance, today, exRec, setSetting } from './store.js';
 import { permutationWarmup, scaleWorkout, PERMS } from '../content/daily.js';
+import { cachedPack, sectionExercise } from '../content/riffs.js';
+import { TUNINGS } from './theory.js';
 
 export function seeded(seedStr) {
   let h = 1779033703 ^ seedStr.length;
@@ -93,7 +95,7 @@ export const GAMES = [
   { id: 'play-note', icon: '🎤', title: 'Play It Back', desc: 'See a note name, play it on your guitar. The mic listens.', hand: 'fret' },
 ];
 
-const SLOT_LABEL = { warmup: 'Warm-up', pick: 'Picking hand', fret: 'Fretting hand', riff: 'Riffs & rhythm', lead: 'Lead & scales', song: 'Your songs', game: 'Fretboard & ears' };
+const SLOT_LABEL = { warmup: 'Warm-up', pick: 'Picking hand', fret: 'Fretting hand', riff: 'Riffs & rhythm', lead: 'Lead & scales', song: 'Your songs', game: 'Fretboard & ears', songRiff: 'Song Riffs' };
 
 function candidates(slot, avail) {
   switch (slot) {
@@ -133,6 +135,47 @@ export function unlockedUnits() {
   return Object.fromEntries(UNITS.map((u) => [u.id, unitUnlocked(u)]));
 }
 
+/** Same gaps between the strings, so a part uses the same frets in either tuning (it just sounds in another key). */
+export function sameShape(a, b) {
+  const A = TUNINGS[a].midi;
+  const B = TUNINGS[b].midi;
+  return A.every((m, i) => m - A[0] === B[i] - B[0]);
+}
+
+/** Every part in a riff pack, as { song, sec, idx, ex } in pack order. */
+export function riffParts(pack) {
+  return pack ? pack.songs.flatMap((song) => song.sections.map((sec, idx) => ({ song, sec, idx, ex: sectionExercise(song, sec) }))) : [];
+}
+
+/**
+ * Today's Song Riffs part. Parts you have started but not yet got up to the goal tempo come back first,
+ * longest-waiting first. A new part is the next part of a song you are learning, or the start of an easy
+ * song. Parts at the goal tempo come back now and then to keep them. Parts you would have to retune for
+ * (Drop D when you play in standard) wait until there is nothing else.
+ */
+export function pickRiffPart(parts, rand, used = new Set()) {
+  const tuning = state.settings.tuning || 'std';
+  const now = Date.now();
+  let best = null;
+  for (const p of parts) {
+    if (used.has(p.ex.id)) continue;
+    const r = exRec(p.ex.id);
+    const days = r.lastAt ? Math.min(14, (now - r.lastAt) / 86400000) : 0;
+    let score;
+    if (r.bestBpm >= p.ex.bpm[1]) score = days / 2; // at the goal: review now and then
+    else if (r.lastAt) score = 5 + days; // learning it
+    else {
+      const prev = p.idx > 0 && parts.find((q) => q.song === p.song && q.idx === p.idx - 1);
+      const next = prev && exRec(prev.ex.id).lastAt;
+      score = 4 - 1.5 * (p.sec.level - 1) + (next ? 4 : p.idx === 0 ? 1 : 0);
+    }
+    if (!sameShape(p.song.tuning, tuning)) score -= 8;
+    score += rand() * 2;
+    if (!best || score > best.score) best = { ...p, score };
+  }
+  return best;
+}
+
 /** Today's warm-up: rotates between a classic warm-up, a finger-permutation workout and a scale warm-up. */
 function generatedWarmup(kind, rand, unlocked) {
   if (kind === 1) {
@@ -168,18 +211,43 @@ export function buildSession(minutes, seedExtra = sessionSeedExtra()) {
   const fresh = currentLessonExercises();
   const used = new Set();
   const learningSongs = state.songs.filter((s) => s.status !== 'done');
+  const parts = riffParts(cachedPack());
   const dayNum = Math.floor(Date.now() / 86400000);
   const unlocked = unlockedUnits();
   const shuffled = !!seedExtra;
   const blocks = [];
 
+  // Song time: a part from your riff pack (Song Riffs) or one of your own tabs. With both, it goes to
+  // whichever you practised longer ago; a second song slot on the same day goes to the other one.
+  const usedSongs = new Set();
+  let lastSource = null;
+  const songBlock = (slot, mins) => {
+    const tab = learningSongs.filter((x) => !usedSongs.has(x.id)).sort((a, b) => (a.lastPracticed || 0) - (b.lastPracticed || 0))[0];
+    const part = parts.length ? pickRiffPart(parts, rand, used) : null;
+    if (!tab && !part) return null;
+    let useTab = !part;
+    if (tab && part) {
+      const tabAt = Math.max(0, ...learningSongs.map((x) => x.lastPracticed || 0));
+      const riffAt = Math.max(0, ...parts.map((x) => exRec(x.ex.id).lastAt || 0));
+      useTab = lastSource ? lastSource === 'riff' : tabAt < riffAt;
+    }
+    lastSource = useTab ? 'tab' : 'riff';
+    if (useTab) {
+      usedSongs.add(tab.id);
+      return { kind: 'song', slot, label: SLOT_LABEL.song, minutes: mins, songId: tab.id, hand: 'both', title: tab.title };
+    }
+    used.add(part.ex.id);
+    const { song, sec, ex } = part;
+    return { kind: 'exercise', slot, label: SLOT_LABEL.songRiff, minutes: mins, ex, exId: ex.id, hand: ex.hand, title: `${song.title} · ${sec.name}`, riff: { songId: song.id, partId: sec.id, tuning: song.tuning } };
+  };
+
   for (const [slot0, mins] of tmpl) {
     let slot = slot0;
-    if (slot === 'riff' && learningSongs.length && dayNum % 2 === 1 && minutes >= 15) slot = 'song';
+    if (slot === 'riff' && (learningSongs.length || parts.length) && dayNum % 2 === 1 && minutes >= 15) slot = 'song';
     if (slot === 'song') {
-      if (learningSongs.length) {
-        const song = [...learningSongs].sort((a, b) => (a.lastPracticed || 0) - (b.lastPracticed || 0))[0];
-        blocks.push({ kind: 'song', slot, label: SLOT_LABEL.song, minutes: mins, songId: song.id, hand: 'both', title: song.title });
+      const b = songBlock(slot, mins);
+      if (b) {
+        blocks.push(b);
         continue;
       }
       slot = 'riff';
