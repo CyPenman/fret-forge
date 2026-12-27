@@ -7,7 +7,10 @@ const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
 
 const theory = await import('../js/lib/theory.js');
-const { parseTab, pickDirections } = await import('../js/lib/tab.js');
+const tabLib = await import('../js/lib/tab.js');
+const { parseTab, pickDirections } = tabLib;
+const store = await import('../js/lib/store.js');
+const fm = await import('../js/lib/fretmemory.js');
 const { yin } = await import('../js/lib/pitch.js');
 const { parseTextTab, guessMeta } = await import('../js/lib/texttab.js');
 const { buildSession, SESSION_LENGTHS } = await import('../js/lib/session.js');
@@ -320,4 +323,67 @@ test('the improv step slides into a neighbouring box that is actually on the nec
   assert.match(drills.neighbourMove('A', 'minorPent', 'box', 4), /slide up.*box 1.*12 frets above/);
   withFrets(22, () => assert.match(drills.neighbourMove('Eb', 'minorPent', 'box', 3), /slide down.*box 3/)); // box 5 would pass fret 22
   withFrets(24, () => assert.match(drills.neighbourMove('Eb', 'minorPent', 'box', 3), /slide up.*box 5/));
+});
+
+test('the player can loop just some bars, and held notes stop at the end of the loop', () => {
+  const { TabPlayer } = tabLib;
+  // 4 bars of 8ths; bar 3 ends on a note held into bar 4
+  const ex = { id: 't', grid: 8, bpm: [80, 120], tab: '6:0 - - - - - - - | 5:0 - - - - - - - | 4:0 - - - - - - 3:0 | _ _ _ _ _ _ _ _' };
+  const p = new TabPlayer(ex);
+  assert.deepEqual(p.span(), [0, 32]);
+  assert.equal(p.barsPerLoop(), 4);
+  p.setRange({ from: 1, to: 2 });
+  assert.deepEqual(p.span(), [8, 24], 'bars 2-3 are steps 8 to 23');
+  assert.equal(p.barsPerLoop(), 2);
+  p.setRange({ from: 3, to: 3 });
+  assert.deepEqual(p.span(), [24, 32]);
+  p.setRange(null);
+  assert.deepEqual(p.span(), [0, 32]);
+  // the held 3:0 rings for 9 steps, but looping bars 2-3 cuts it to the 1 step left in bar 3
+  const held = p.parsed.steps[23];
+  assert.equal(tabLib.heldSteps(held, 23, 32), 9);
+  assert.equal(tabLib.heldSteps(held, 23, 24), 1);
+});
+
+test('fretboard games remember each note and ask the weak ones more often', () => {
+  store.state.fretNotes = {};
+  const E6 = 4; // E
+  const G3 = 7; // G
+  assert.equal(fm.mastery(6, E6), null);
+  assert.equal(fm.masteryLevel(fm.mastery(6, E6)), 'new');
+  assert.equal(fm.noteWeight(6, E6), 2);
+  // three quick right answers in a row make a note "known"; one is not enough
+  fm.recordNote(6, E6, true, true);
+  assert.equal(fm.masteryLevel(fm.mastery(6, E6)), 'shaky');
+  fm.recordNote(6, E6, true, true);
+  fm.recordNote(6, E6, true, true);
+  assert.equal(fm.masteryLevel(fm.mastery(6, E6)), 'known');
+  // a miss knocks it back down
+  fm.recordNote(6, E6, false);
+  assert.notEqual(fm.masteryLevel(fm.mastery(6, E6)), 'known');
+  // slow right answers never count as known: the goal is instant recall
+  for (let i = 0; i < 10; i++) fm.recordNote(3, G3, true, false);
+  assert.equal(fm.masteryLevel(fm.mastery(3, G3)), 'shaky');
+  // weights: missed > new > known, and known notes still come up now and then
+  fm.recordNote(2, 0, false);
+  for (let i = 0; i < 6; i++) fm.recordNote(1, 5, true, true);
+  const weak = fm.noteWeight(2, 0);
+  const fresh = fm.noteWeight(4, 9);
+  const known = fm.noteWeight(1, 5);
+  assert.ok(weak > fresh && fresh > known && known > 0, `${weak} > ${fresh} > ${known} > 0`);
+  // a note not asked for weeks comes back up
+  assert.ok(fm.noteWeight(1, 5, Date.now() + 30 * 86400000) > known + 0.5);
+  // the same note on another string is a separate thing to learn
+  assert.equal(fm.mastery(5, E6), null);
+  // weakestNotes lists the weakest first and leaves out known notes
+  const w = fm.weakestNotes(5);
+  assert.deepEqual(w[0], { s: 2, pc: 0, score: fm.mastery(2, 0) });
+  assert.ok(!w.some((x) => x.s === 1 && x.pc === 5));
+  // weightedPick follows the weights
+  const items = ['a', 'b', 'c'];
+  const wt = { a: 1, b: 2, c: 1 };
+  assert.equal(fm.weightedPick(items, (x) => wt[x], () => 0.1), 'a');
+  assert.equal(fm.weightedPick(items, (x) => wt[x], () => 0.5), 'b');
+  assert.equal(fm.weightedPick(items, (x) => wt[x], () => 0.99), 'c');
+  store.state.fretNotes = {};
 });

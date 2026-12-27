@@ -6,7 +6,7 @@
 | **Live app** | https://cypenman.github.io/fret-forge/ |
 | **Code** | https://github.com/CyPenman/fret-forge (branch `main`, served by GitHub Pages) |
 | **Status** | Version 1 complete: core app plus the theory explanations |
-| **Last updated** | 21 December 2026 |
+| **Last updated** | 27 December 2026 |
 
 This document explains what was built, why it was built that way, and how it works. The [README](../README.md) is the short user guide. This is the long version, covering requirements, decisions, design, content and testing.
 
@@ -274,9 +274,10 @@ There are **45 original exercises** in five categories:
 
 The exercise player offers:
 - an animated tab with **picking directions** (⊓ down, V up) and the count under each beat
-- tap any note to hear it
+- **tap any note** (or chord) in the tab to hear it, while stopped
 - **▶ Play** with toggles for **🥁 Click**, **🎸 Guitar**, **🎶 Harmony** (twin-lead exercises) and **🔁 Loop**. Turn the guitar off to play along to the click only.
-- **📈 Speed up** (the speed trainer): adds a few BPM every loop
+- **✂ Bars** (on anything longer than one bar): loop just the bars you choose, e.g. the one hard bar of a 32-bar song part. The other bars are greyed out, and a note held past the last chosen bar stops at the loop point. Tempo records are for the whole exercise or part, so **✓ Played it clean** is off until every bar is back in
+- **📈 Speed up** (the speed trainer): adds 2 BPM every 4 bars played (every loop for loops of 4 bars or more), so a one-bar loop doesn't race ahead
 - the suggested tempo is 5 BPM below your best
 - **"✓ Played it clean"** logs a tempo; a new best gives XP and counts towards the speed badges
 - a tempo history sparkline, tips, and a "How to read this tab" link
@@ -295,13 +296,19 @@ The exercise player offers:
 | Game | How it works |
 |---|---|
 | 🧭 Note Finder | A note name appears; find it on the fretboard against the clock |
-| 🔤 Name That Note | A dot appears; name the note |
+| 🔤 Name That Note | A dot appears; name the note. A wrong answer shows and plays the right note on the dot before the next one |
 | 👂 Interval Ear | Hear two notes and name the interval. A wrong answer links to that interval's explanation |
 | 🎧 Chord Ear | Power chord, major or minor? |
 | 🧠 Theory Quiz | Quick questions on scales, chords and keys |
 | 🎤 Play It Back | See a note and play it; the mic listens. An **"I played it"** button covers a quiet unplugged guitar |
 
 Each game's intro has a **"📖 New to this?"** row linking the terms it uses.
+
+**Adaptive fretboard games** (`js/lib/fretmemory.js`). Note Finder and Name That Note remember every answer for each string and note (C on the G string is a different thing to learn from C on the A string), and ask the notes you miss, answer slowly or haven't seen for a while more often, instead of drilling the ones you already know:
+- Each note has a score from 0 to 1. A new note starts at 0.3; each answer moves it 40% of the way towards 1 (right and quick: within 3 s in Name That Note, 4 s in Note Finder), 0.6 (right but slow) or 0 (wrong, or in Note Finder any wrong tap first).
+- **Known** = 0.8 or more, which takes three quick right answers in a row; one miss drops it back. Slow answers level off at 0.6, so a note only counts as known once you name it instantly. **Shaky** = 0.5–0.8, **weak** = below 0.5.
+- How often a note is asked: 2 for a new note, 0.25 + 2.5 × (1 − score) for the rest, plus up to 0.75 more once it hasn't been asked for a couple of weeks. A weak note comes up about five times as often as a known one, and known notes still come up now and then.
+- The intro shows **🗺 Your fretboard map**: every note on frets 0–12, coloured green (know it), amber (slow or shaky), red (keep missing it) or grey (not asked yet), with how many of the 42 natural notes are known and the three weakest notes.
 
 ### 5.11 Your tabs (songs)
 
@@ -380,6 +387,7 @@ js/lib/
   tab.js        Built-in tab format: parser, picking directions, SVG renderer, synced player
   texttab.js    Parser for pasted plain-text tabs (sections, staves, chord lines, metadata)
   fretboard.js  SVG fretboard (left-handed mirroring, labels, tap targets)
+  fretmemory.js Which notes on the neck you know, so the fretboard games ask the weak ones more
   session.js    Unlock rules, daily session builder, daily challenge, suggested tempo
   store.js      Settings, XP, levels, streaks, practice log, records, badges, songs (localStorage)
   db.js         IndexedDB key/value store for tab text and Guitar Pro files
@@ -432,7 +440,7 @@ All sound is **synthesised in the browser** with the Web Audio API. There are no
 
 | Where | What |
 |---|---|
-| `localStorage["fretforge.v1"]` | Settings, XP, streak, per-day practice minutes by hand, completed lessons, exercise records and tempo history, game scores, badges, the song list with section status, session history, completed challenges |
+| `localStorage["fretforge.v1"]` | Settings, XP, streak, per-day practice minutes by hand, completed lessons, exercise records and tempo history, game scores, how well you know each note on each string (`fretNotes`), badges, the song list with section status, session history, completed challenges |
 | IndexedDB | Large items: pasted tab text and Guitar Pro file bytes |
 | Backup JSON | Both of the above in one file (binary files encoded as base64) |
 
@@ -497,7 +505,7 @@ The parser also works out **alternate-picking directions** automatically.
 
 ### 9.1 Unit tests
 
-Run with `npm test`, which is `node --test tests/*.test.mjs`. There are 36 tests, all passing. Tests 1–24 are in `tests/core.test.mjs`:
+Run with `npm test`, which is `node --test tests/*.test.mjs`. There are 40 tests, all passing (one is skipped unless a real riff pack is named). Tests 1–26 are in `tests/core.test.mjs`:
 
 1. Fretboard maths in standard tuning
 2. A minor pentatonic box 1 sits at the 5th fret
@@ -523,21 +531,25 @@ Run with `npm test`, which is `node --test tests/*.test.mjs`. There are 36 tests
 22. Blues and natural minor boxes match the published guitarscale.org shapes
 23. A harmonic minor uses Guitar World's 5th- and 7th-position fingerings
 24. The improv step slides into a neighbouring box that is actually on the neck
+25. The player can loop just some bars, and a held note stops at the end of the loop
+26. The fretboard games remember each note: three quick right answers make it known, a miss knocks it back, slow answers never count as known, weak notes are asked more than new ones and new more than known, and notes not asked for weeks come back up
 
-Tests 25–36 are in `tests/content.test.mjs`. They check the facts the teaching content states, using the app's own fretboard maths:
+Tests 27–40 are in `tests/content.test.mjs`. They check the facts the teaching content states, using the app's own fretboard maths:
 
-25. Every hand-written diagram dot is labelled with the note or interval really at that string and fret, and only roots are red
-26. Every lesson quiz has one valid answer, distinct options and an explanation (no option is another name for the answer)
-27. Box captions give the frets the diagram draws, and match the Scale Explorer's boxes
-28. Stated root strings and landmark frets (e.g. "C at 8 on the low E string") are right
-29. Interval and scale-formula tables match the fret counts
-30. Roman numeral tables name the right chords in A and E minor
-31. Chords are spelled by letter (F minor = F A♭ C, not F G♯ C)
-32. Theory Quiz questions have exactly one right answer
-33. Exercises use the notes their tips say (scales, twin-lead 3rds, arpeggio chords, the moving 3rd)
-34. Economy picking only repeats a stroke when it sweeps onto the next string
-35. The outside/inside picking exercise matches Guitar World's definition
-36. The Jam Room only says the scale fits every chord when it does
+27. Every hand-written diagram dot is labelled with the note or interval really at that string and fret, and only roots are red
+28. Every lesson quiz has one valid answer, distinct options and an explanation (no option is another name for the answer)
+29. Box captions give the frets the diagram draws, and match the Scale Explorer's boxes
+30. Stated root strings and landmark frets (e.g. "C at 8 on the low E string") are right
+31. Interval and scale-formula tables match the fret counts
+32. Roman numeral tables name the right chords in A and E minor
+33. Chords are spelled by letter (F minor = F A♭ C, not F G♯ C)
+34. Theory Quiz questions have exactly one right answer
+35. Exercises use the notes their tips say (scales, twin-lead 3rds, arpeggio chords, the moving 3rd)
+36. Economy picking only repeats a stroke when it sweeps onto the next string
+37. The outside/inside picking exercise matches Guitar World's definition
+38. The Jam Room only says the scale fits every chord when it does
+39. Riff packs: a good pack passes and every kind of mistake is caught
+40. The riff pack named by `FF_RIFF_PACK` passes every check (skipped otherwise)
 
 ### 9.2 Browser tests
 
@@ -559,6 +571,10 @@ Every run finished with **no console errors**.
 - Fretboards inside games were drawn too small on a phone. The fret width now adapts to the screen.
 - The song metronome ignored the tempo in Guitar Pro files. It now syncs to the file.
 - Scale comparisons named the ♭5 of A as D♯. Letter-based spelling now names it E♭.
+- Every game's intro showed the word "null" until that game had been played once, and Play It Back's prompt read "Play C null" with *Note only* chosen (`Element.append` prints a null). Fixed.
+- "Tap any note to hear it" was in this specification but had never been built. The tab now plays the note or chord you tap.
+- The speed trainer added 2 BPM every loop whatever the loop's length, so a one-bar core move sped up every couple of seconds. It now goes up every 4 bars played.
+- Note Finder scored twice if the right note was tapped twice quickly.
 - **Content audit** (every theory claim in lessons, Theory Guide, scale guides, exercise tips, the Theory Quiz and the Jam Room, checked with the theory code and against Guitar World, MusicRadar and other teaching sources). Fixed:
   - Errors: the power-chord muting tip (the index fingertip mutes the low E, not the A string); "count letter names, so C is the 3rd of A" next to "a 3 is 4 frets" (C is the ♭3; the plain 3 is C♯); "D string = A string shape + octave shape" (it's the low E string's); a quiz option "E♯ / F♯" for the note above E (E♯ *is* F); "Twinkle twinkle *little*" for the 5th (the 5th is the jump to the second "twinkle"); the Economy Picking Run's ⊓/V marks on the way down (two upstrokes in a row on one string); 3nps "gives every string the same picking pattern" (with alternate picking it alternates down-up-down, up-down-up); the Theory Quiz spelling minor and diminished chords with sharps (F minor as F G♯ C); the Jam Room saying the scale fits every chord in the i – ♭II loop.
   - Overstatements made precise: "metal, hard rock and punk are overwhelmingly minor" (metal mostly is; hard rock and punk use both), "pedal points are nearly always the open low string", "Dorian = classic hard rock" (classic rock, funk, Latin rock), "no wrong notes" in the pentatonic, the distortion explanation, "beats come in groups of four", the 4th being "the same fret on the next string" (not from G to B), the fret-dot list, and diagrams that drew non-root notes in the root's red.
@@ -600,6 +616,7 @@ node tools/build-sw.mjs   # after changing any app file: refresh the offline fil
 | — | **Box order:** scale boxes and 3nps positions climb the neck in order and match published charts |
 | — | **Content audit:** every theory claim checked and corrected where wrong or overstated (section 9.3), with content tests |
 | — | **Song Riffs:** a standalone section for parts of real songs by the player's favourite bands (intro, verse, chorus, solo...), with band profiles, filters by band, technique and level, core moves, harmony parts and source credits. The songs load from a riff pack kept on the phone (section 5.7a). Fixed the confirm dialog, which answered "no" even when OK was pressed |
+| — | **Practice that targets what you can't play yet:** ✂ Bars loops just the bars you choose in any exercise or song part; tap a note in the tab to hear it; the speed trainer goes up per 4 bars rather than per loop; Note Finder and Name That Note ask the notes you miss or answer slowly more often, with a fretboard map of what you know, and Name That Note shows the right answer after a miss. Fixed "null" on the game intros |
 
 ---
 

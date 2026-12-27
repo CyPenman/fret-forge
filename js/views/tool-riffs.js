@@ -273,12 +273,12 @@ function drawSection(body, song, sec, cards) {
   if (sec.core) {
     body.appendChild(h('div.section-title', 'Step 1 · The core move'));
     body.appendChild(mdEl('p.muted', sec.core.text));
-    const c = exerciseCard(coreExercise(song, sec), { titleLink: false });
+    const c = exerciseCard(coreExercise(song, sec), { titleLink: false, partName: 'move' });
     cards.push(c);
     body.appendChild(c.el);
     body.appendChild(h('div.section-title', 'Step 2 · The whole part'));
   }
-  const full = exerciseCard(sectionExercise(song, sec), { titleLink: false });
+  const full = exerciseCard(sectionExercise(song, sec), { titleLink: false, partName: 'part' });
   cards.push(full);
   body.appendChild(full.el);
   body.appendChild(

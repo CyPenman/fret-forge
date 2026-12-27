@@ -31,6 +31,7 @@ function fresh() {
     lessons: {},
     exercises: {},
     games: {},
+    fretNotes: {}, // per "string:note" answers in the fretboard games (see fretmemory.js)
     badges: {},
     songs: [],
     sessions: [],

@@ -1,5 +1,5 @@
 // Shared view components: exercise player card, diagrams and lesson blocks.
-import { h, clear, md, mdEl, stepper, handChip, toast, sparkline, term } from '../lib/ui.js';
+import { h, clear, md, mdEl, stepper, handChip, toast, sparkline, term, select } from '../lib/ui.js';
 import { renderTab, TabPlayer } from '../lib/tab.js';
 import { fretboard } from '../lib/fretboard.js';
 import { scalePosition, boxPosition, notesInWindow, scalePcs, INTERVAL_SHORT, noteName, useFlats, positionRange, SCALES, midiAt, prettyNote } from '../lib/theory.js';
@@ -8,8 +8,12 @@ import { EX_BY_ID, CAT_LABEL } from '../content/exercises.js';
 import * as store from '../lib/store.js';
 import { suggestedBpm, dailyChallenge } from '../lib/session.js';
 
+/** The speed trainer adds a few BPM every this many bars played. */
+const RAMP_BARS = 4;
+
 /**
- * Interactive exercise card: tab, player with metronome, tempo ramp and tempo logging.
+ * Interactive exercise card: tab (tap a note to hear it), player with metronome, tempo ramp,
+ * looping chosen bars, and tempo logging. opts.partName names the whole thing ("exercise", "part").
  * Returns { el, destroy }.
  */
 export function exerciseCard(exOrId, opts = {}) {
@@ -23,13 +27,20 @@ export function exerciseCard(exOrId, opts = {}) {
   let view = null;
   let ramp = false;
   let rampStep = 2;
+  let rampBars = 0;
+  let range = null; // { from, to }: loop just these bars (0-based)
   let practiceStart = null;
+  let previewTimer = null;
 
   const player = new TabPlayer(ex, {
     onStep: (i) => view && view.highlight(i),
     onCount: (n) => (countEl.textContent = n ? String(n) : ''),
     onLoop: () => {
-      if (ramp && bpm < ex.bpm[1] + 40) {
+      // The speed trainer goes up every 4 bars played, so a 1-bar loop doesn't race ahead.
+      if (!ramp) return;
+      rampBars += player.barsPerLoop();
+      if (rampBars >= RAMP_BARS && bpm < ex.bpm[1] + 40) {
+        rampBars %= RAMP_BARS;
         bpm += rampStep;
         player.setBpm(bpm);
         bpmStep.set(bpm);
@@ -38,6 +49,7 @@ export function exerciseCard(exOrId, opts = {}) {
     onEnd: () => setPlaying(false),
   });
   player.bpm = bpm;
+  const nBars = player.parsed.barStarts.length;
 
   const playBtn = h('button.btn.primary.icon-btn', { type: 'button', 'aria-label': 'Play', onclick: () => toggle() }, '▶');
   const bpmStep = stepper(bpm, {
@@ -66,10 +78,38 @@ export function exerciseCard(exOrId, opts = {}) {
     type: 'button',
     onclick: () => {
       ramp = !ramp;
+      rampBars = 0;
       rampBtn.classList.toggle('on', ramp);
-      toast(ramp ? `Speed trainer on: +${rampStep} BPM every loop` : 'Speed trainer off');
+      toast(ramp ? `Speed trainer on: +${rampStep} BPM every ${player.barsPerLoop() >= RAMP_BARS ? 'loop' : RAMP_BARS + ' bars'}` : 'Speed trainer off');
     },
   }, '📈 Speed up');
+
+  // ✂ Bars: loop just the bars you are stuck on, then put the part back together.
+  const barOpts = Array.from({ length: nBars }, (_, i) => [i, String(i + 1)]);
+  const barsRow = h('div.bars-row.hidden');
+  const drawBarsRow = () => {
+    clear(barsRow);
+    if (!range) return;
+    barsRow.append(
+      h('span', 'Loop bar'),
+      select(barOpts, range.from, (v) => setRange({ from: +v, to: Math.max(+v, range.to) })),
+      h('span', 'to'),
+      select(barOpts, range.to, (v) => setRange({ from: Math.min(range.from, +v), to: +v })),
+      h('span.muted', `Get these bars clean, then switch ✂ Bars off to play the whole ${opts.partName || 'exercise'}. Tempo records are for the whole thing.`),
+    );
+  };
+  function setRange(r) {
+    range = r;
+    player.setRange(range);
+    view && view.setRange(range);
+    rampBars = 0;
+    barsBtn.classList.toggle('on', !!range);
+    barsRow.classList.toggle('hidden', !range);
+    logBtn.disabled = !!range && !(range.from === 0 && range.to === nBars - 1);
+    drawBarsRow();
+    if (player.playing) player.play();
+  }
+  const barsBtn = nBars > 1 ? h('button.btn.sm', { type: 'button', onclick: () => setRange(range ? null : { from: 0, to: 0 }) }, '✂ Bars') : null;
 
   function setPlaying(p) {
     playBtn.textContent = p ? '■' : '▶';
@@ -92,6 +132,8 @@ export function exerciseCard(exOrId, opts = {}) {
       player.stop();
       setPlaying(false);
     } else {
+      clearTimeout(previewTimer);
+      view && view.highlight(-1);
       player.play();
       setPlaying(true);
       store.touchExercise(ex.id);
@@ -132,18 +174,30 @@ export function exerciseCard(exOrId, opts = {}) {
     ),
     tabBox,
     h('div.player-bar', playBtn, countEl, h('div.grow', bpmStep)),
-    h('div.row', { style: { marginTop: '8px' } }, tog('click', '🥁 Click', true), tog('guitar', '🎸 Guitar', true), ex.harmony ? tog('harmony', '🎶 Harmony', true) : null, tog('loop', '🔁 Loop', true), rampBtn),
+    h('div.row', { style: { marginTop: '8px' } }, tog('click', '🥁 Click', true), tog('guitar', '🎸 Guitar', true), ex.harmony ? tog('harmony', '🎶 Harmony', true) : null, tog('loop', '🔁 Loop', true), rampBtn, barsBtn),
+    barsRow,
     h('div.row.between', { style: { marginTop: '10px' } }, bestEl, logBtn),
     tips,
-    h('div.tab-help', '❔ ', term('tab', 'How to read this tab'), ' · ', term('pick-strokes', '⊓ = down, V = up'), ' · ', term('counting', '1 + 2 + = the count')),
+    h('div.tab-help', '❔ ', term('tab', 'How to read this tab'), ' · ', term('pick-strokes', '⊓ = down, V = up'), ' · ', term('counting', '1 + 2 + = the count'), ' · tap a note to hear it'),
   );
+
+  // Tap a note in the tab to hear it (while stopped, so it doesn't clash with playback).
+  const onTap = (i) => {
+    if (player.playing) return;
+    const k = player.preview(i);
+    if (k < 0 || !view) return;
+    view.highlight(k);
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(() => !player.playing && view && view.highlight(-1), 700);
+  };
 
   let lastW = 0;
   const draw = () => {
     const w = tabBox.clientWidth;
     if (!w || Math.abs(w - lastW) < 24) return;
     lastW = w;
-    view = renderTab(tabBox, ex, { width: w });
+    view = renderTab(tabBox, ex, { width: w, onTap });
+    view.setRange(range);
   };
   const ro = new ResizeObserver(draw);
   ro.observe(tabBox);
@@ -154,6 +208,7 @@ export function exerciseCard(exOrId, opts = {}) {
     destroy() {
       player.stop();
       ro.disconnect();
+      clearTimeout(previewTimer);
       flushPractice();
     },
     stop() {

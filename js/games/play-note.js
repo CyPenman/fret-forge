@@ -50,7 +50,7 @@ export function mount(el, opts = {}) {
         target = { name: n, pc: pc(n), s };
         hold = 0;
         prompt.innerHTML = '';
-        prompt.append('Play ', h('span.n', prettyNote(n)), withString ? h('div', h('small.muted', `on the ${STR[s]} string`)) : null);
+        prompt.append('Play ', h('span.n', prettyNote(n)), ...(withString ? [h('div', h('small.muted', `on the ${STR[s]} string`))] : []));
       }
       function hit(self) {
         score++;

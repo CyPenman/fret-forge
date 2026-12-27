@@ -134,11 +134,28 @@ export function renderTab(container, ex, opts = {}) {
   wrap.className = 'tab-wrap';
   container.appendChild(wrap);
   const stepPos = []; // stepIndex -> {svg, x}
+  const barPos = []; // barIndex -> {svg, x}
   const svgs = [];
 
   rows.forEach((barIdxs) => {
     const rowW = padL + barIdxs.length * barW + 2;
-    const svg = s('svg', { viewBox: `0 0 ${rowW} ${rowH}`, width: rowW, height: rowH, class: 'tab-svg' });
+    const svg = s('svg', { viewBox: `0 0 ${rowW} ${rowH}`, width: rowW, height: rowH, class: 'tab-svg' + (opts.onTap ? ' tappable' : '') });
+    if (opts.onTap) {
+      // Tap a note to hear it: map the tap to the nearest step on this row.
+      const first = parsed.barStarts[barIdxs[0]];
+      const last = barIdxs[barIdxs.length - 1] + 1 < nBars ? parsed.barStarts[barIdxs[barIdxs.length - 1] + 1] : parsed.steps.length;
+      svg.addEventListener('click', (e) => {
+        const r = svg.getBoundingClientRect();
+        if (!r.width) return;
+        const x = ((e.clientX - r.left) / r.width) * rowW;
+        let best = -1;
+        for (let i = first; i < last; i++) {
+          const d = Math.abs(stepPos[i].x + stepW / 2 - x);
+          if (d <= stepW && (best < 0 || d < Math.abs(stepPos[best].x + stepW / 2 - x))) best = i;
+        }
+        if (best >= 0) opts.onTap(best);
+      });
+    }
     const hl = s('rect', { x: -100, y: top - 8, width: stepW, height: staffH + 16, rx: 4, class: 'tab-hl' });
     svg.appendChild(hl);
     svg._hl = hl;
@@ -159,6 +176,7 @@ export function renderTab(container, ex, opts = {}) {
     };
     barIdxs.forEach((bi, k) => {
       const bx = padL + k * barW;
+      barPos[bi] = { svg, x: bx };
       const start = parsed.barStarts[bi];
       for (let j = 0; j < parsed.stepsPerBar; j++) {
         const i = start + j;
@@ -217,8 +235,21 @@ export function renderTab(container, ex, opts = {}) {
   });
 
   let lastSvg = null;
+  let dims = [];
   return {
     parsed,
+    /** Grey out every bar outside from..to (0-based, inclusive); null shows them all. */
+    setRange(range) {
+      dims.forEach((d) => d.remove());
+      dims = [];
+      if (!range) return;
+      barPos.forEach((p, bi) => {
+        if (bi >= range.from && bi <= range.to) return;
+        const d = s('rect', { x: p.x + 1, y: 0, width: barW - 1, height: rowH, class: 'tab-dim' });
+        p.svg.appendChild(d);
+        dims.push(d);
+      });
+    },
     highlight(i) {
       if (lastSvg) lastSvg._hl.setAttribute('x', -100);
       if (i < 0 || !stepPos[i]) return;
@@ -239,6 +270,9 @@ function findPrevNote(parsed, i) {
   return null;
 }
 
+/** How many steps a note at step i rings for when playback stops at step `end` (a looped bar doesn't ring into the next loop). */
+export const heldSteps = (st, i, end) => Math.max(1, Math.min(st.len || 1, end - i));
+
 /** Plays a parsed exercise with metronome, count-in, optional harmony part and tempo ramp. */
 export class TabPlayer {
   constructor(ex, { onStep, onLoop, onEnd, onCount } = {}) {
@@ -249,6 +283,7 @@ export class TabPlayer {
     Object.assign(this, { onStep, onLoop, onEnd, onCount });
     this.bpm = ex.bpm ? ex.bpm[0] : 80;
     this.opts = { guitar: true, click: true, harmony: true, loop: true, countIn: true };
+    this.range = null;
     this._countTimers = [];
   }
   get playing() {
@@ -257,12 +292,37 @@ export class TabPlayer {
   stepDur() {
     return 60 / this.bpm / (this.parsed.grid / 4);
   }
+  /** Play only bars from..to (0-based, inclusive), e.g. to loop the hard bar; null = every bar. */
+  setRange(range) {
+    this.range = range;
+  }
+  /** [first step, end step) of what plays. */
+  span() {
+    const { barStarts, steps } = this.parsed;
+    if (!this.range) return [0, steps.length];
+    const end = this.range.to + 1 < barStarts.length ? barStarts[this.range.to + 1] : steps.length;
+    return [barStarts[this.range.from], end];
+  }
+  /** How many bars one time through is. */
+  barsPerLoop() {
+    return this.range ? this.range.to - this.range.from + 1 : this.parsed.barStarts.length;
+  }
+  /** Sound one step now (tap a note to hear it). A held step plays the note it holds. Returns the step played, or -1. */
+  preview(i) {
+    let k = i;
+    while (k > 0 && this.parsed.steps[k].tie) k--;
+    const st = this.parsed.steps[k];
+    if (!st || !st.notes) return -1;
+    this.sound(this.parsed, k, getCtx().currentTime + 0.02, Math.max(0.6, this.stepDur() * (st.len || 1)), 0.85, false, k + 1);
+    return k;
+  }
   play(opts = {}) {
     Object.assign(this.opts, opts);
     this.stop();
     const c = getCtx();
     const beat = 60 / this.bpm;
     const perBeat = this.parsed.grid / 4;
+    const [from, to] = this.span();
     let delay = 0.1;
     if (this.opts.countIn) {
       const t0 = c.currentTime + 0.1;
@@ -274,30 +334,32 @@ export class TabPlayer {
       delay = 0.1 + 4 * beat;
     }
     this.seq = new Sequencer({
-      steps: this.parsed.steps.length,
+      steps: to - from,
       loop: this.opts.loop,
       stepDur: () => this.stepDur(),
-      onStep: (i, time, dur) => {
+      onStep: (k, time, dur) => {
+        const i = from + k;
         if (this.opts.click && i % perBeat === 0) click(time, i % this.parsed.stepsPerBar === 0);
-        if (this.opts.guitar) this.sound(this.parsed, i, time, dur, 0.78, false);
-        if (this.harmony && this.opts.harmony) this.sound(this.harmony, i, time, dur, 0.5, false);
+        if (this.opts.guitar) this.sound(this.parsed, i, time, dur, 0.78, false, to);
+        if (this.harmony && this.opts.harmony) this.sound(this.harmony, i, time, dur, 0.5, false, to);
       },
-      onVisual: (i) => {
-        if (i < 0) {
+      onVisual: (k) => {
+        if (k < 0) {
           this.onEnd && this.onEnd();
           return;
         }
-        if (i === 0 && this.onCount) this.onCount(0);
-        this.onStep && this.onStep(i);
+        if (k === 0 && this.onCount) this.onCount(0);
+        this.onStep && this.onStep(from + k);
       },
       onLoop: (n) => this.onLoop && this.onLoop(n),
     });
     this.seq.start(delay);
   }
-  sound(parsed, i, time, dur, vel, clean) {
+  /** Sound step i. A held note stops at step `end`, so a looped bar doesn't ring into the next loop. */
+  sound(parsed, i, time, dur, vel, clean, end = parsed.steps.length) {
     const st = parsed.steps[i];
     if (!st.notes) return;
-    const len = (st.len || 1) * dur;
+    const len = heldSteps(st, i, end) * dur;
     for (const n of st.notes) {
       const midi = midiAt(n.s, n.f, this.tuning);
       let slideFrom = null;

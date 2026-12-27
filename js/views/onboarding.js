@@ -18,7 +18,7 @@ export function render(root) {
       h('h3', 'How it works'),
       h('ul', { style: { paddingLeft: '1.2em', margin: 0 } },
         h('li', h('b', 'Daily sessions'), ' — pick how long you have; it builds a balanced routine for your picking hand and fretting hand.'),
-        h('li', h('b', 'Learning path'), ' — 7 units from riffs and power chords to pentatonic solos, harmonic minor, sweep picking and theory.'),
+        h('li', h('b', 'Learning path'), ' — 8 units: theory from zero, plus riffs and power chords through to pentatonic solos, harmonic minor, sweep picking and modes.'),
         h('li', h('b', 'Original riffs'), ' in the styles you love: thrash gallops, metalcore chugs, stoner fuzz, punk drive, twin leads.'),
         h('li', h('b', 'Your tabs'), ' — paste Ultimate Guitar tabs, open Guitar Pro files or save Songsterr links. Track every section.'),
         h('li', h('b', 'Games'), ' for the fretboard and your ears, plus streaks, XP and badges.'),
